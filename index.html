@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>LeafCities!</title>
+    <title>My E-Ink Homepage</title>
     <style>
         * { box-sizing: border-box; }
         body {
             font-family: monospace, sans-serif; background: #e8e8e8; color: #000;
             margin: 0 auto; padding: 10px; max-width: 720px;
         }
-        .header-box, .toolbar, #admin-controls, #add-panel, #export-panel, #settings-panel, #account-panel,
+        .header-box, .toolbar, #home-panel, #admin-controls, #add-panel, #export-panel, #settings-panel, #account-panel,
         .link-card, .footer-box, input[type="text"], input[type="password"], select, textarea,
         .tag-badge, .role-badge, .btn, .del-btn {
             border-radius: 14px;
@@ -19,6 +19,7 @@
         .site-title { margin: 0 0 4px; font-size: 1.3rem; text-transform: uppercase; letter-spacing: 1px; }
         .site-subtitle { margin: 0; font-size: 12px; }
         .toolbar { border: 2px solid #000; padding: 10px; margin-bottom: 10px; background: #fff; }
+        #home-panel { border: 2px solid #000; border-radius: 14px; padding: 10px; margin-bottom: 10px; background: #fff; }
         .row { margin-bottom: 6px; }
         .row:last-child { margin-bottom: 0; }
         .btn {
@@ -78,6 +79,7 @@
 
     <div class="toolbar">
         <div class="row">
+            <button type="button" class="btn active" id="btn-home" aria-expanded="true" aria-controls="home-panel">Home</button>
             <button type="button" class="btn" id="btn-account" aria-expanded="false" aria-controls="account-panel">Account</button>
             <button type="button" class="btn" id="btn-settings" aria-expanded="false" aria-controls="settings-panel">Settings</button>
         </div>
@@ -153,7 +155,9 @@
         <div style="margin-top: 6px;"><button type="button" class="btn" id="btn-reset-links">Reset to Default</button></div>
     </div>
 
-    <div id="links-container"></div>
+    <div id="home-panel" aria-label="Home">
+        <div id="links-container"></div>
+    </div>
     <div class="footer-box">Hosted on Neocities &bull; E-Ink Optimized</div>
 
     <script>
@@ -308,18 +312,31 @@
         });
 
         byId("btn-settings").addEventListener("click", function () {
-            var panel = byId("settings-panel"), open = panel.style.display === "block";
-            panel.style.display = open ? "none" : "block";
-            this.setAttribute("aria-expanded", open ? "false" : "true");
+            byId("settings-panel").style.display = "block";
+            this.setAttribute("aria-expanded", "true");
             byId("account-panel").style.display = "none";
             byId("btn-account").setAttribute("aria-expanded", "false");
+            byId("home-panel").style.display = "none";
+            byId("btn-home").setAttribute("aria-expanded", "false");
+            byId("btn-home").className = "btn";
         });
         byId("btn-account").addEventListener("click", function () {
-            var panel = byId("account-panel"), open = panel.style.display === "block";
-            panel.style.display = open ? "none" : "block";
-            this.setAttribute("aria-expanded", open ? "false" : "true");
+            byId("account-panel").style.display = "block";
+            this.setAttribute("aria-expanded", "true");
             byId("settings-panel").style.display = "none";
             byId("btn-settings").setAttribute("aria-expanded", "false");
+            byId("home-panel").style.display = "none";
+            byId("btn-home").setAttribute("aria-expanded", "false");
+            byId("btn-home").className = "btn";
+        });
+        byId("btn-home").addEventListener("click", function () {
+            byId("home-panel").style.display = "block";
+            byId("account-panel").style.display = "none";
+            byId("settings-panel").style.display = "none";
+            byId("btn-home").setAttribute("aria-expanded", "true");
+            byId("btn-account").setAttribute("aria-expanded", "false");
+            byId("btn-settings").setAttribute("aria-expanded", "false");
+            byId("btn-home").className = "btn active";
         });
         byId("background-preset").addEventListener("change", function () {
             byId("background-hex").value = this.value;
