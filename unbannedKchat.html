@@ -1705,11 +1705,17 @@ Set New Password Now
 <div id="adminRecoveryOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000001;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Admin account recovery</h2>
-<div class="small">Verify the recovery admin, then enter the account to reset. The temporary code is shown once and must be changed after sign-in.</div>
+<div class="small">Verify the recovery admin, search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
 <div id="adminRecoveryStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="adminRecoveryPassword" type="password" placeholder="Admin password" autocomplete="off">
-<input id="adminRecoveryTargetEmail" type="text" placeholder="Account email">
-<input id="adminRecoveryTargetUsername" type="text" placeholder="Account username">
+<label for="adminRecoverySearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
+<input id="adminRecoverySearch" type="text" placeholder="Type part of an email" oninput="filterRecoveryAccounts()" autocomplete="off">
+<select id="adminRecoveryAccountList" size="5" onchange="selectRecoveryAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;">
+<option value="">Loading accounts...</option>
+</select>
+<input id="adminRecoveryTargetEmail" type="hidden">
+<input id="adminRecoveryTargetUsername" type="hidden">
+<div id="adminRecoverySelected" class="small" style="margin:6px 0;">No account selected.</div>
 <button type="button" onclick="submitAdminRecovery()">Verify and reset</button>
 <button type="button" onclick="closeAdminRecovery()">Close</button>
 <div id="adminRecoveryResult" style="display:none;margin-top:12px;padding:12px;border:2px solid #000;font-size:20px;word-break:break-all;"></div>
@@ -4660,12 +4666,80 @@ var gateVisible = document.getElementById("accountGateOverlay").style.display!="
 var targetEmail = gateVisible ? document.getElementById("gateEmail").value : (signedEmail||"");
 var targetName = gateVisible ? document.getElementById("gateUsername").value : (signedName||"");
 document.getElementById("adminRecoveryPassword").value = "";
-document.getElementById("adminRecoveryTargetEmail").value = targetEmail;
-document.getElementById("adminRecoveryTargetUsername").value = targetName;
+document.getElementById("adminRecoverySearch").value = "";
+document.getElementById("adminRecoveryTargetEmail").value = "";
+document.getElementById("adminRecoveryTargetUsername").value = "";
+document.getElementById("adminRecoverySelected").textContent = "No account selected.";
 document.getElementById("adminRecoveryResult").style.display = "none";
 document.getElementById("adminRecoveryResult").textContent = "";
 document.getElementById("adminRecoveryStatus").textContent = "";
 document.getElementById("adminRecoveryOverlay").style.display = "block";
+loadRecoveryAccounts(targetEmail,targetName);
+}
+function loadRecoveryAccounts(preferredEmail,preferredName){
+var list = document.getElementById("adminRecoveryAccountList");
+list.innerHTML = "<option value=''>Loading accounts...</option>";
+var xhr = new XMLHttpRequest();
+xhr.timeout = 12000;
+xhr.onreadystatechange = function(){
+if(xhr.readyState!=4){ return; }
+if(xhr.status<200 || xhr.status>=300){ list.innerHTML = "<option value=''>Could not load accounts. Reopen to retry.</option>"; recoveryStatus("Could not load the account list. Check the connection."); return; }
+var data = safeParseJSON(xhr.responseText,{});
+if(!data || typeof data!="object"){ data = {}; }
+var rows = [], key, account, email;
+for(key in data){
+if(!data.hasOwnProperty(key)){ continue; }
+account = data[key];
+if(!account || !account.username){ continue; }
+email = String(account.email||key).replace(/_/g,".").toLowerCase();
+if(email.indexOf("@")<0){ email += "@chat.com"; }
+rows.push({email:email,username:toTitleCase(String(account.username))});
+}
+rows.sort(function(a,b){ return a.email<b.email?-1:(a.email>b.email?1:0); });
+window.adminRecoveryAccounts = rows;
+filterRecoveryAccounts();
+if(preferredEmail){
+for(var i=0;i<rows.length;i++){
+if(rows[i].email==recoveryEmailValue(preferredEmail) && (!preferredName || rows[i].username==toTitleCase(preferredName))){
+var opt=document.createElement("option"); opt.value=rows[i].email; opt.textContent=rows[i].email+" — "+rows[i].username;
+list.appendChild(opt); list.value=rows[i].email; selectRecoveryAccount(); break;
+}
+}
+}
+};
+xhr.onerror = function(){ list.innerHTML = "<option value=''>Could not load accounts. Reopen to retry.</option>"; recoveryStatus("Could not load the account list. Check the connection."); };
+xhr.ontimeout = function(){ list.innerHTML = "<option value=''>Account list timed out. Reopen to retry.</option>"; recoveryStatus("Loading accounts timed out."); };
+xhr.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);
+xhr.send();
+}
+function filterRecoveryAccounts(){
+var rows=window.adminRecoveryAccounts||[];
+var query=String(document.getElementById("adminRecoverySearch").value||"").toLowerCase().replace(/^\s+|\s+$/g,"");
+var list=document.getElementById("adminRecoveryAccountList");
+var previous=list.value;
+list.innerHTML="";
+var shown=0;
+for(var i=0;i<rows.length;i++){
+if(query && rows[i].email.toLowerCase().indexOf(query)<0){ continue; }
+var opt=document.createElement("option"); opt.value=rows[i].email; opt.textContent=rows[i].email+" — "+rows[i].username; list.appendChild(opt); shown++;
+}
+if(!shown){ list.innerHTML="<option value=''>No matching accounts</option>"; return; }
+if(previous){ list.value=previous; }
+}
+function selectRecoveryAccount(){
+var email=document.getElementById("adminRecoveryAccountList").value;
+var rows=window.adminRecoveryAccounts||[];
+for(var i=0;i<rows.length;i++){
+if(rows[i].email==email){
+document.getElementById("adminRecoveryTargetEmail").value=rows[i].email;
+document.getElementById("adminRecoveryTargetUsername").value=rows[i].username;
+document.getElementById("adminRecoverySelected").textContent="Selected: "+rows[i].email+" ("+rows[i].username+")";
+return;
+}
+}
+document.getElementById("adminRecoveryTargetEmail").value="";
+document.getElementById("adminRecoveryTargetUsername").value="";
+document.getElementById("adminRecoverySelected").textContent="No account selected.";
 }
 function closeAdminRecovery(){
 document.getElementById("adminRecoveryOverlay").style.display = "none";
