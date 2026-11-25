@@ -1665,7 +1665,7 @@ You need an account before you can see or do anything here. If your email and us
 <button onclick="submitAccountGate()">
 Get Started
 </button>
-
+<button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
 <br><br>
 
 <div id="gateForgotLink" class="small" style="text-decoration:underline;cursor:pointer;" onclick="toggleRecoveryForm()">
@@ -1689,29 +1689,41 @@ Request Recovery
 <button onclick="checkRecoveryStatus()">
 Check Recovery Status
 </button>
-
 <div id="instantResetSection" style="display:none;margin-top:10px;">
-
 <div class="small">
 Recovery unlocked - type your real new password below and it applies immediately, no admin needed.
 </div>
-
 <br>
-
 <input id="instantResetNewPassword" type="password" placeholder="your real new password (3-20 characters)" maxlength="20">
-
 <button onclick="submitInstantReset()">
 Set New Password Now
 </button>
-
 </div>
-
 </div>
-
 </div>
-
 </div>
-
+<div id="adminRecoveryOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000001;background:#fff;color:#000;overflow:auto;padding:16px;">
+<div style="max-width:420px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
+<h2 style="margin-top:0;">Admin account recovery</h2>
+<div class="small">Verify the recovery admin, then enter the account to reset. The temporary code is shown once and must be changed after sign-in.</div>
+<div id="adminRecoveryStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
+<input id="adminRecoveryPassword" type="password" placeholder="Admin password" autocomplete="off">
+<input id="adminRecoveryTargetEmail" type="text" placeholder="Account email">
+<input id="adminRecoveryTargetUsername" type="text" placeholder="Account username">
+<button type="button" onclick="submitAdminRecovery()">Verify and reset</button>
+<button type="button" onclick="closeAdminRecovery()">Close</button>
+<div id="adminRecoveryResult" style="display:none;margin-top:12px;padding:12px;border:2px solid #000;font-size:20px;word-break:break-all;"></div>
+</div>
+</div>
+<div id="mustChangePasswordOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000002;background:#fff;color:#000;overflow:auto;padding:16px;">
+<div style="max-width:420px;margin:10% auto;border:3px solid #000;padding:16px;background:#fff;">
+<h2 style="margin-top:0;">Set a new password</h2>
+<div class="small">This account used a one-time recovery password. Choose a new password to continue.</div>
+<input id="requiredNewPassword" type="password" placeholder="New password (3-20 characters)" maxlength="20" autocomplete="new-password">
+<button type="button" onclick="submitRequiredPasswordChange()">Save new password</button>
+<div id="requiredPasswordStatus" class="small" style="margin-top:8px;color:#b00000;"></div>
+</div>
+</div>
 <!-- Shown while checking localStorage/Firebase for an
 existing saved login. See attemptAutoLogin() /
 finishGatedLoginSuccess() / showGateForManualEntry() for
@@ -1889,6 +1901,7 @@ when this gets swapped for the real gate or the real app. -->
     <button onclick="saveUser()">Save Profile</button>
     <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
+    <button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
     <button data-act="signout">Sign out</button>
 
     <div id="settingsSection">
@@ -4233,9 +4246,8 @@ out = out.replace(/@chat\.com$/,"");
 }
 return out;
 }
-
+var mustChangePasswordNow = false;
 /* @@INTEGRITY_REGION_START:signin@@ */
-
 function attemptAutoLogin(){
 var storedEmail = storageGet("chattyEmail");
 var storedUsername = storageGet("chattyUsername");
@@ -4292,7 +4304,7 @@ existing.passHash
 &&
 existing.passHash==storedHash
 ){
-
+mustChangePasswordNow = !!existing.mustChangePass;
 document.getElementById("email").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("username").value = storedUsername;
 document.getElementById("gateEmail").value = stripStoredEmailSuffix(storedEmail);
@@ -4471,6 +4483,7 @@ return;
 
 }
 
+mustChangePasswordNow = !!existing.mustChangePass;
 finishGatedLogin(email,username,password,false);
 
 };
@@ -4587,7 +4600,9 @@ document.getElementById("pageWrap").style.display = "";
 updateProfile();
 startAppAfterGate();
 loadPersonalBans();
-
+if(mustChangePasswordNow){
+document.getElementById("mustChangePasswordOverlay").style.display = "block";
+}
 }
 
 function changeMyPassword(){
@@ -4622,14 +4637,148 @@ return;
 
 storageSet("chattyPassHash",hash);
 document.getElementById("newPassword").value = "";
+mustChangePasswordNow = false;
+document.getElementById("mustChangePasswordOverlay").style.display = "none";
 alert("Password updated.");
 
 };
 
 xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
 xhr.setRequestHeader("Content-Type","application/json");
-xhr.send(JSON.stringify({passHash:hash}));
+xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
 
+}
+
+/* Local-app recovery admin. The admin identity is fixed; each reset still
+   verifies its current password against the account record. */
+var ADMIN_RECOVERY_EMAIL = "leafyhehe@chat.com";
+var ADMIN_RECOVERY_USERNAME = "Leafsong";
+function openAdminRecovery(){
+var signedEmail = storageGet("chattyEmail");
+var signedName = storageGet("chattyUsername");
+var gateVisible = document.getElementById("accountGateOverlay").style.display!="none";
+var targetEmail = gateVisible ? document.getElementById("gateEmail").value : (signedEmail||"");
+var targetName = gateVisible ? document.getElementById("gateUsername").value : (signedName||"");
+document.getElementById("adminRecoveryPassword").value = "";
+document.getElementById("adminRecoveryTargetEmail").value = targetEmail;
+document.getElementById("adminRecoveryTargetUsername").value = targetName;
+document.getElementById("adminRecoveryResult").style.display = "none";
+document.getElementById("adminRecoveryResult").textContent = "";
+document.getElementById("adminRecoveryStatus").textContent = "";
+document.getElementById("adminRecoveryOverlay").style.display = "block";
+}
+function closeAdminRecovery(){
+document.getElementById("adminRecoveryOverlay").style.display = "none";
+document.getElementById("adminRecoveryPassword").value = "";
+}
+function recoveryEmailValue(value){
+var email = String(value||"").trim().toLowerCase();
+if(email && email.indexOf("@")<0){ email += "@chat.com"; }
+return email;
+}
+function recoveryStatus(message){
+document.getElementById("adminRecoveryStatus").textContent = message;
+}
+function randomRecoveryChar(max){
+try{
+if(window.crypto && window.crypto.getRandomValues && typeof Uint32Array!="undefined"){
+var bytes = new Uint32Array(1);
+window.crypto.getRandomValues(bytes);
+return bytes[0] % max;
+}
+}catch(e){}
+return Math.floor(Math.random()*max);
+}
+function makeTemporaryRecoveryPassword(){
+var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
+var out = "";
+for(var i=0;i<3;i++){ out += chars.charAt(randomRecoveryChar(chars.length)); }
+return out;
+}
+function submitAdminRecovery(){
+var adminPassword = document.getElementById("adminRecoveryPassword").value;
+var targetEmail = recoveryEmailValue(document.getElementById("adminRecoveryTargetEmail").value);
+var targetUsername = toTitleCase(String(document.getElementById("adminRecoveryTargetUsername").value||"").trim());
+if(!adminPassword){ recoveryStatus("Enter the recovery admin password."); return; }
+if(!targetEmail || !targetUsername){ recoveryStatus("Enter the target account email and username."); return; }
+var remaining = currentLockRemaining(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
+if(remaining>0){ recoveryStatus("Admin check locked. Try again in " + formatLockRemaining(remaining) + "."); return; }
+recoveryStatus("Verifying recovery admin...");
+var adminXhr = new XMLHttpRequest();
+adminXhr.timeout = 10000;
+adminXhr.onreadystatechange = function(){
+if(adminXhr.readyState!=4){ return; }
+if(adminXhr.status<200 || adminXhr.status>=300){ recoveryStatus("Could not verify the admin account. Check the connection."); return; }
+var admin = safeParseJSON(adminXhr.responseText,null);
+if(!admin || toTitleCase(String(admin.username||""))!=ADMIN_RECOVERY_USERNAME || !admin.passHash || admin.passHash!=hashPassword(adminPassword,ADMIN_RECOVERY_EMAIL)){
+registerLoginFailure(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
+recoveryStatus("Admin verification failed.");
+return;
+}
+clearLoginLockState(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
+loadRecoveryTarget();
+};
+adminXhr.onerror = function(){ recoveryStatus("Could not reach the admin account. Check the connection."); };
+adminXhr.ontimeout = function(){ recoveryStatus("Admin verification timed out. Try again."); };
+adminXhr.open("GET",DATABASE + "/users/" + clean(ADMIN_RECOVERY_EMAIL) + ".json?ts=" + new Date().getTime(),true);
+adminXhr.send();
+function loadRecoveryTarget(){
+recoveryStatus("Checking target account...");
+var targetXhr = new XMLHttpRequest();
+targetXhr.timeout = 10000;
+targetXhr.onreadystatechange = function(){
+if(targetXhr.readyState!=4){ return; }
+if(targetXhr.status<200 || targetXhr.status>=300){ recoveryStatus("Could not check the target account. Check the connection."); return; }
+var target = safeParseJSON(targetXhr.responseText,null);
+if(!target){ recoveryStatus("No account found for that email."); return; }
+if(toTitleCase(String(target.username||""))!=targetUsername){ recoveryStatus("That email and username do not match."); return; }
+var tempPassword = makeTemporaryRecoveryPassword();
+var updateXhr = new XMLHttpRequest();
+updateXhr.timeout = 10000;
+updateXhr.onreadystatechange = function(){
+if(updateXhr.readyState!=4){ return; }
+if(updateXhr.status<200 || updateXhr.status>=300){ recoveryStatus("Password reset failed. Check the connection and try again."); return; }
+document.getElementById("adminRecoveryPassword").value = "";
+recoveryStatus("Reset complete. Give this one-time code to the account owner; they must change it at sign-in.");
+var result = document.getElementById("adminRecoveryResult");
+result.textContent = "Temporary password: " + tempPassword;
+result.style.display = "block";
+};
+updateXhr.onerror = function(){ recoveryStatus("Password reset failed. Check the connection and try again."); };
+updateXhr.ontimeout = function(){ recoveryStatus("Password reset timed out. Try again."); };
+updateXhr.open("PATCH",DATABASE + "/users/" + clean(targetEmail) + ".json",true);
+updateXhr.setRequestHeader("Content-Type","application/json");
+updateXhr.send(JSON.stringify({passHash:hashPassword(tempPassword,targetEmail),mustChangePass:true,recoveryTempIssuedAt:new Date().getTime()}));
+};
+targetXhr.onerror = function(){ recoveryStatus("Could not check the target account. Check the connection."); };
+targetXhr.ontimeout = function(){ recoveryStatus("Target account check timed out. Try again."); };
+targetXhr.open("GET",DATABASE + "/users/" + clean(targetEmail) + ".json?ts=" + new Date().getTime(),true);
+targetXhr.send();
+}
+}
+function submitRequiredPasswordChange(){
+var password = document.getElementById("requiredNewPassword").value;
+var status = document.getElementById("requiredPasswordStatus");
+if(password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){ status.textContent = "Choose a password from " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters."; return; }
+status.textContent = "Saving...";
+var email = myEmail();
+var hash = hashPassword(password,email);
+var xhr = new XMLHttpRequest();
+xhr.timeout = 10000;
+xhr.onreadystatechange = function(){
+if(xhr.readyState!=4){ return; }
+if(xhr.status<200 || xhr.status>=300){ status.textContent = "Could not save. Check the connection and try again."; return; }
+storageSet("chattyPassHash",hash);
+document.getElementById("requiredNewPassword").value = "";
+status.textContent = "";
+mustChangePasswordNow = false;
+document.getElementById("mustChangePasswordOverlay").style.display = "none";
+};
+xhr.onerror = function(){ status.textContent = "Could not save. Check the connection and try again."; };
+xhr.ontimeout = function(){ status.textContent = "Saving timed out. Try again."; };
+xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
+xhr.setRequestHeader("Content-Type","application/json");
+xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
 }
 
 /* ACCOUNT RECOVERY - admin has to accept before the new
@@ -7766,7 +7915,7 @@ any protected region. */
 var EXPECTED_INTEGRITY_HASHES = {
 "database":"2401ca7310f70938",
 "sitelock":"73ad784c6ac80c37",
-"signin":"eb9ba841ac7808d2",
+"signin":"1e12d16f76d0f7c",
 "restrictions":"c9fca7e2343b839",
 "colours":"547de942cbb0f99d",
 "names":"54ef018be124a478",
