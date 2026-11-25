@@ -1721,6 +1721,25 @@ Set New Password Now
 <div id="adminRecoveryResult" style="display:none;margin-top:12px;padding:12px;border:2px solid #000;font-size:20px;word-break:break-all;"></div>
 </div>
 </div>
+<div id="roleManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000003;background:#fff;color:#000;overflow:auto;padding:16px;">
+<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
+<h2 style="margin-top:0;">Manage account roles</h2>
+<div class="small">Verify the designated admin account, select a user, then choose a role. Roles and permission flags are saved on the account.</div>
+<div id="roleManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
+<input id="roleManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
+<label for="roleManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
+<input id="roleManagerSearch" type="text" placeholder="Type part of an email" oninput="filterRoleAccounts()" autocomplete="off">
+<select id="roleManagerList" size="5" onchange="selectRoleAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="">Loading accounts...</option></select>
+<div id="roleManagerSelected" class="small" style="margin:6px 0;">No account selected.</div>
+<label for="roleManagerRole" class="small" style="display:block;margin-top:10px;">Role</label>
+<select id="roleManagerRole" onchange="updateRoleDescription()" style="display:block;width:100%;height:44px;font-size:18px;margin:6px 0;">
+<option value="member">Member</option><option value="moderator">Moderator</option><option value="admin">Admin</option>
+</select>
+<div id="roleManagerPermissions" class="small" style="padding:8px;border:1px solid #777;margin:6px 0;"></div>
+<div class="small" style="margin:8px 0;">Important: these role records are descriptive only unless app code or Firebase rules enforce them. Client-side controls can be bypassed.</div>
+<button type="button" onclick="saveManagedRole()">Save role</button>
+<button type="button" onclick="closeRoleManager()">Close</button>
+</div></div>
 <div id="mustChangePasswordOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000002;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:10% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Set a new password</h2>
@@ -1908,6 +1927,7 @@ when this gets swapped for the real gate or the real app. -->
     <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
     <button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
+    <button type="button" onclick="openRoleManager()">Manage account roles</button>
     <button data-act="signout">Sign out</button>
 
     <div id="settingsSection">
@@ -4653,6 +4673,65 @@ xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
 xhr.setRequestHeader("Content-Type","application/json");
 xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
 
+}
+
+/* Admin role manager: stores a role preset and its named permission flags per account. */
+var ROLE_PERMISSION_PRESETS = {
+member: { useChat: true, moderateContent: false, resetAccounts: false, manageRoles: false },
+moderator: { useChat: true, moderateContent: true, resetAccounts: false, manageRoles: false },
+admin: { useChat: true, moderateContent: true, resetAccounts: true, manageRoles: true }
+};
+function openRoleManager(){
+if(!myEmail()){ roleManagerStatus("Sign in as the admin account to manage roles."); return; }
+document.getElementById("roleManagerPassword").value="";
+document.getElementById("roleManagerSearch").value="";
+document.getElementById("roleManagerSelected").textContent="No account selected.";
+document.getElementById("roleManagerOverlay").style.display="block";
+loadRoleAccounts(); updateRoleDescription();
+}
+function closeRoleManager(){ document.getElementById("roleManagerOverlay").style.display="none"; document.getElementById("roleManagerPassword").value=""; }
+function roleManagerStatus(text){ var el=document.getElementById("roleManagerStatus"); if(el){ el.textContent=text; } }
+function loadRoleAccounts(){
+var list=document.getElementById("roleManagerList"); list.innerHTML="<option value=''>Loading accounts...</option>";
+var x=new XMLHttpRequest(); x.timeout=12000;
+x.onreadystatechange=function(){ if(x.readyState!=4){return;} if(x.status<200||x.status>=300){list.innerHTML="<option value=''>Could not load accounts</option>";roleManagerStatus("Could not load accounts. Check the connection.");return;}
+var data=safeParseJSON(x.responseText,{}), rows=[],k,a,e;
+for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}rows.push({email:e,username:toTitleCase(String(a.username)),role:a.role||"member"});}
+rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcRoleAccounts=rows;filterRoleAccounts();
+};
+x.onerror=function(){roleManagerStatus("Could not load accounts. Check the connection.");};
+x.ontimeout=function(){roleManagerStatus("Account list timed out.");};
+x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();
+}
+function filterRoleAccounts(){
+var rows=window.kcRoleAccounts||[],q=String(document.getElementById("roleManagerSearch").value||"").toLowerCase(),l=document.getElementById("roleManagerList"),old=l.value,n=0;
+l.innerHTML="";for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username+" ("+rows[i].role+")";l.appendChild(o);n++;}
+if(!n){l.innerHTML="<option value=''>No matching accounts</option>";}else if(old){l.value=old;}
+}
+function selectRoleAccount(){
+var e=document.getElementById("roleManagerList").value,rows=window.kcRoleAccounts||[];
+for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("roleManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";var r=rows[i].role;if(r!=="moderator"&&r!=="admin"){r="member";}document.getElementById("roleManagerRole").value=r;updateRoleDescription();return;}}
+document.getElementById("roleManagerSelected").textContent="No account selected.";
+}
+function updateRoleDescription(){
+var r=document.getElementById("roleManagerRole").value,p=ROLE_PERMISSION_PRESETS[r]||ROLE_PERMISSION_PRESETS.member,txt="Permissions: ";
+var labels={useChat:"use chat",moderateContent:"moderate content",resetAccounts:"reset accounts",manageRoles:"manage roles"},items=[];
+for(var k in labels){if(p[k]){items.push(labels[k]);}}
+document.getElementById("roleManagerPermissions").textContent=txt+(items.length?items.join(", "):"none");
+}
+function saveManagedRole(){
+var pw=document.getElementById("roleManagerPassword").value,email=document.getElementById("roleManagerList").value,role=document.getElementById("roleManagerRole").value;
+if(!pw){roleManagerStatus("Enter the admin account password.");return;}if(!email){roleManagerStatus("Select an account first.");return;}
+if(["member","moderator","admin"].indexOf(role)<0){roleManagerStatus("Choose a listed role.");return;}
+roleManagerStatus("Verifying admin account...");var x=new XMLHttpRequest();x.timeout=10000;
+x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){roleManagerStatus("Could not verify admin account. Check the connection.");return;}
+var a=safeParseJSON(x.responseText,null);if(!a||toTitleCase(String(a.username||""))!==ADMIN_RECOVERY_USERNAME||!a.passHash||a.passHash!==hashPassword(pw,ADMIN_RECOVERY_EMAIL)){roleManagerStatus("Admin verification failed.");return;}
+roleManagerStatus("Saving role...");var save=new XMLHttpRequest();save.timeout=10000;
+save.onreadystatechange=function(){if(save.readyState!=4){return;}if(save.status<200||save.status>=300){roleManagerStatus("Could not save role. Check the connection.");return;}
+roleManagerStatus("Saved "+role+" role for "+email+".");var rows=window.kcRoleAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){rows[i].role=role;break;}}filterRoleAccounts();document.getElementById("roleManagerList").value=email;
+};save.onerror=function(){roleManagerStatus("Could not save role. Check the connection.");};save.ontimeout=function(){roleManagerStatus("Saving role timed out.");};save.open("PATCH",DATABASE+"/users/"+clean(email)+".json",true);save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify({role:role,permissions:ROLE_PERMISSION_PRESETS[role]}));
+};
+x.onerror=function(){roleManagerStatus("Could not reach the admin account.");};x.ontimeout=function(){roleManagerStatus("Admin check timed out.");};x.open("GET",DATABASE+"/users/"+clean(ADMIN_RECOVERY_EMAIL)+".json?ts="+new Date().getTime(),true);x.send();
 }
 
 /* Local-app recovery admin. The admin identity is fixed; each reset still
