@@ -19712,6 +19712,7 @@ startRefreshLoop();
     for (i = 0; i < PRESETS.length; i++) { h += '<button class="bt" data-act="preset" data-n="' + i + '">' + PRESETS[i].n + '</button>'; }
     for (i = 0; i < keys.length; i++) { h += colorBlock(keys[i]); }
     h += '<div style="margin-top:8px"><button class="bt" data-act="outline">Bubble outline: ' + (theme.outline ? 'On' : 'Off') + '</button><button class="bt" data-act="themereset">Reset colours</button></div>';
+    h += '<div class="h2">Adjust your XP</div><div class="sub" style="margin-bottom:6px">Add or remove this amount from your current account. Removing XP will not go below zero.</div><input id="kcXpAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Amount of XP" style="display:block;width:100%;height:44px;margin:0 0 8px;padding:0 10px;border:2px solid #111;font-size:18px"><button class="bt" data-act="xpadd">Add XP</button><button class="bt" data-act="xpremove">Remove XP</button><div id="kcXpStatus" class="sub" style="margin:6px 0"></div>';
     h += perfBlock() + fontBlock() + chessBlock() + holidayBlock();
     $('appearance').innerHTML = h;
     for (k in bl) { if (bl.hasOwnProperty(k) && bl[k]) { bh += '<div class="mrow cf"><button class="bt fr2" style="margin:0" data-act="unblock" data-em="' + esc(k) + '">Unblock</button><div class="nm">' + esc(nameOf(k)) + '</div><div class="sub">' + esc(k) + '</div></div>'; } }
@@ -20029,6 +20030,8 @@ startRefreshLoop();
       case 'emojipg': emojiPage += parseInt(A(el, 'd'), 10); renderEmojiPicker(); layout(); break;
       case 'lpage': chatListPage(parseInt(A(el, 'd'), 10)); break;
       case 'cfg': toggleCfg(A(el, 'k')); break;
+      case 'xpadd': adjustOwnXp(1); break;
+      case 'xpremove': adjustOwnXp(-1); break;
       case 'cleardata': drafts = {}; activity = {}; try { window.localStorage.removeItem('km_drafts'); window.localStorage.removeItem('km_activity'); } catch (ec) {} searchCache = {}; notify('Saved drafts and cached activity cleared.'); break;
       case 'games': openGames(); break;
       case 'gamesclose': $('games').style.display = 'none'; syncSheet(); break;
@@ -20049,6 +20052,41 @@ startRefreshLoop();
     }
   }
 
+  function adjustOwnXp(direction) {
+    var input = $('kcXpAmount'), status = $('kcXpStatus'), amount, key;
+    if (!loggedIn()) { if (status) { status.textContent = 'Sign in to adjust XP.'; } return; }
+    amount = Number(input && input.value);
+    if (!isFinite(amount) || amount < 1 || Math.floor(amount) !== amount || amount > 1000000000) {
+      if (status) { status.textContent = 'Enter a whole number from 1 to 1,000,000,000.'; }
+      return;
+    }
+    key = myK();
+    if (!key) { if (status) { status.textContent = 'Could not identify the signed-in account.'; } return; }
+    if (status) { status.textContent = 'Updating XP...'; }
+    req('GET', '/upgrades/users/' + key, undefined, function (st, data) {
+      var xp, total, delta;
+      if (st !== 200 || !data || typeof data !== 'object') {
+        if (status) { status.textContent = 'Could not load XP. Check the connection and try again.'; }
+        return;
+      }
+      xp = Math.max(0, Number(data.xp) || 0);
+      total = Math.max(0, Number(data.xpt) || 0);
+      delta = direction > 0 ? amount : -amount;
+      data.xp = Math.max(0, xp + delta);
+      data.xpt = Math.max(0, total + delta);
+      data.rev = (Number(data.rev) || 0) + 1;
+      req('PATCH', '/upgrades/users/' + key, { xp: data.xp, xpt: data.xpt, rev: data.rev }, function (saveStatus) {
+        if (saveStatus !== 200) {
+          if (status) { status.textContent = 'XP update failed. Check the connection and try again.'; }
+          return;
+        }
+        if (status) { status.textContent = (direction > 0 ? 'Added ' : 'Removed ') + amount + ' XP. Spendable: ' + data.xp + '; total: ' + data.xpt + '.'; }
+        if (input) { input.value = ''; }
+        try { if (window.upRender) { window.upRender(); } } catch (e) {}
+        try { if (page === 2) { renderStats(); } } catch (e2) {}
+      });
+    });
+  }
   /* HTML formatting is intentionally NOT part of the new interface: tags an admin re-enables in
      /formattingConfig are ignored (text/emoji replacements still apply). */
   var _amf = window.applyMessageFormatting;
