@@ -1740,6 +1740,23 @@ Set New Password Now
 <button type="button" onclick="saveManagedRole()">Save role</button>
 <button type="button" onclick="closeRoleManager()">Close</button>
 </div></div>
+<div id="banManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000004;background:#fff;color:#000;overflow:auto;padding:16px;">
+<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
+<h2 style="margin-top:0;">Ban or unban users</h2>
+<div class="small">Verify the designated admin account, search for a user, then choose an action. Bans apply to the selected account email and username.</div>
+<div id="banManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
+<input id="banManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
+<label for="banManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
+<input id="banManagerSearch" type="text" placeholder="Type part of an email" oninput="filterBanAccounts()" autocomplete="off">
+<select id="banManagerList" size="5" onchange="selectBanAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="">Loading accounts...</option></select>
+<div id="banManagerSelected" class="small" style="margin:6px 0;">No account selected.</div>
+<label for="banManagerReason" class="small" style="display:block;margin-top:10px;">Reason (optional)</label>
+<input id="banManagerReason" type="text" maxlength="240" placeholder="Reason for ban">
+<button type="button" onclick="runBanManagerAction(true)">Ban selected user</button>
+<button type="button" onclick="runBanManagerAction(false)">Unban selected user</button>
+<button type="button" onclick="closeBanManager()">Close</button>
+<div class="small" style="margin-top:8px;">Client-side admin checks can be bypassed; secure enforcement requires Firebase rules or trusted server code.</div>
+</div></div>
 <div id="mustChangePasswordOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000002;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:10% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Set a new password</h2>
@@ -1928,6 +1945,7 @@ when this gets swapped for the real gate or the real app. -->
     <button onclick="changeMyPassword()">Set Password</button>
     <button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
     <button type="button" onclick="openRoleManager()">Manage account roles</button>
+    <button type="button" onclick="openBanManager()">Ban or unban users</button>
     <button data-act="signout">Sign out</button>
 
     <div id="settingsSection">
@@ -4673,6 +4691,63 @@ xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
 xhr.setRequestHeader("Content-Type","application/json");
 xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
 
+}
+
+/* Admin ban manager writes the identity ban records consumed by checkEmailBanRaw/checkUsernameBanRaw. */
+function openBanManager(){
+document.getElementById("banManagerPassword").value="";
+document.getElementById("banManagerSearch").value="";
+document.getElementById("banManagerReason").value="";
+document.getElementById("banManagerSelected").textContent="No account selected.";
+document.getElementById("banManagerOverlay").style.display="block";
+loadBanAccounts();
+}
+function closeBanManager(){document.getElementById("banManagerOverlay").style.display="none";document.getElementById("banManagerPassword").value="";}
+function banManagerStatus(text){var el=document.getElementById("banManagerStatus");if(el){el.textContent=text;}}
+function loadBanAccounts(){
+var list=document.getElementById("banManagerList");list.innerHTML="<option value=''>Loading accounts...</option>";
+var x=new XMLHttpRequest();x.timeout=12000;
+x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){list.innerHTML="<option value=''>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");return;}
+var data=safeParseJSON(x.responseText,{}),rows=[],k,a,e;
+for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}rows.push({email:e,username:toTitleCase(String(a.username))});}
+rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcBanAccounts=rows;filterBanAccounts();
+};
+x.onerror=function(){banManagerStatus("Could not load accounts. Check the connection.");};x.ontimeout=function(){banManagerStatus("Account list timed out.");};
+x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();
+}
+function filterBanAccounts(){
+var rows=window.kcBanAccounts||[],q=String(document.getElementById("banManagerSearch").value||"").toLowerCase(),l=document.getElementById("banManagerList"),old=l.value,n=0;
+l.innerHTML="";for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username;l.appendChild(o);n++;}
+if(!n){l.innerHTML="<option value=''>No matching accounts</option>";}else if(old){l.value=old;}
+}
+function selectBanAccount(){
+var e=document.getElementById("banManagerList").value,rows=window.kcBanAccounts||[];
+for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("banManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";return;}}
+document.getElementById("banManagerSelected").textContent="No account selected.";
+}
+function runBanManagerAction(doBan){
+var pw=document.getElementById("banManagerPassword").value,email=document.getElementById("banManagerList").value,username="",reason=String(document.getElementById("banManagerReason").value||"").replace(/^\s+|\s+$/g,"");
+if(!pw){banManagerStatus("Enter the admin account password.");return;}if(!email){banManagerStatus("Select an account first.");return;}
+if(email===ADMIN_RECOVERY_EMAIL){banManagerStatus("The designated recovery admin cannot be banned here.");return;}
+var rows=window.kcBanAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){username=rows[i].username;break;}}
+if(!username){banManagerStatus("Could not identify the selected account.");return;}
+banManagerStatus("Verifying admin account...");var x=new XMLHttpRequest();x.timeout=10000;
+x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){banManagerStatus("Could not verify admin account. Check the connection.");return;}
+var a=safeParseJSON(x.responseText,null);if(!a||toTitleCase(String(a.username||""))!==ADMIN_RECOVERY_USERNAME||!a.passHash||a.passHash!==hashPassword(pw,ADMIN_RECOVERY_EMAIL)){banManagerStatus("Admin verification failed.");return;}
+var record=doBan?{until:0,reason:reason,bannedAt:new Date().getTime(),style:"banner"}:null;
+var paths=["/bannedEmails/"+clean(email),"/bannedUsernames/"+clean(username.toLowerCase())],done=0,failed=false;
+banManagerStatus(doBan?"Applying permanent ban...":"Removing ban...");
+for(var j=0;j<paths.length;j++){
+(function(path){var save=new XMLHttpRequest();save.timeout=10000;
+save.onreadystatechange=function(){if(save.readyState!=4){return;}if(save.status<200||save.status>=300){failed=true;}done++;if(done===2){if(failed){banManagerStatus("One or more updates failed. Check connection and retry; email and username entries may be partly updated.");}else{banManagerStatus(doBan?"User banned permanently: "+email:"User unbanned: "+email);}}};
+save.onerror=function(){failed=true;done++;if(done===2){banManagerStatus("Update failed. Check connection and retry.");}};
+save.ontimeout=function(){failed=true;done++;if(done===2){banManagerStatus("Update timed out. Check connection and retry.");}};
+save.open(doBan?"PUT":"DELETE",DATABASE+path+".json",true);
+if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify(record));}else{save.send();}
+})(paths[j]);
+}
+};
+x.onerror=function(){banManagerStatus("Could not reach the admin account.");};x.ontimeout=function(){banManagerStatus("Admin check timed out.");};x.open("GET",DATABASE+"/users/"+clean(ADMIN_RECOVERY_EMAIL)+".json?ts="+new Date().getTime(),true);x.send();
 }
 
 /* Admin role manager: stores a role preset and its named permission flags per account. */
