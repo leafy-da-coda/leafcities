@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>My E-Ink Homepage</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: monospace, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 0 auto;
+            padding: 8px;
+            max-width: 720px;
+        }
+        .header-box {
+            border: 3px solid #000000;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #ffffff;
+        }
+        .site-title {
+            margin: 0 0 4px 0;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .site-subtitle {
+            margin: 0;
+            font-size: 12px;
+        }
+        .toolbar {
+            border: 2px solid #000000;
+            padding: 6px;
+            margin-bottom: 8px;
+            background: #ffffff;
+        }
+        .row {
+            margin-bottom: 4px;
+        }
+        .row:last-child {
+            margin-bottom: 0;
+        }
+        .btn {
+            padding: 4px 8px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            color: #000000;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin: 2px 2px 2px 0;
+            border-radius: 0;
+        }
+        .btn.active {
+            background: #000000;
+            color: #ffffff;
+        }
+        input[type="text"], input[type="password"], select, textarea {
+            border: 2px solid #000000;
+            padding: 4px 6px;
+            font-family: monospace;
+            font-size: 12px;
+            background: #ffffff;
+            color: #000000;
+            border-radius: 0;
+        }
+        #status-bar {
+            font-size: 12px;
+            font-weight: bold;
+            margin-top: 4px;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 1px 5px;
+            border: 2px solid #000000;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-left: 4px;
+        }
+        .role-admin {
+            background: #000000;
+            color: #ffffff;
+        }
+        /* Admin-Only Panels */
+        #admin-controls, #add-panel, #export-panel {
+            display: none;
+            border: 2px solid #000000;
+            padding: 8px;
+            margin-bottom: 8px;
+            background: #ffffff;
+        }
+        #admin-controls {
+            padding: 6px;
+        }
+        .form-row {
+            margin-bottom: 6px;
+        }
+        .form-row:last-child {
+            margin-bottom: 0;
+        }
+        .form-label {
+            display: inline-block;
+            width: 85px;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        /* Link Directory Cards */
+        .link-card {
+            display: block;
+            border: 2px solid #000000;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #ffffff;
+            color: #000000;
+            text-decoration: none;
+        }
+        .link-card:active {
+            background: #000000;
+            color: #ffffff;
+        }
+        .card-top {
+            margin-bottom: 4px;
+        }
+        .tag-badge {
+            display: inline-block;
+            padding: 2px 6px;
+            border: 2px solid #000000;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: bold;
+            text-transform: uppercase;
+            vertical-align: middle;
+        }
+        .card-file {
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 6px;
+            vertical-align: middle;
+        }
+        .card-desc {
+            font-size: 12px;
+            margin: 4px 0 0 0;
+        }
+        .del-btn {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 8px;
+            border: 2px solid #000000;
+            background: #ff0000;
+            color: #ffffff;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            border-radius: 0;
+        }
+        .footer-box {
+            border-top: 2px solid #000000;
+            padding-top: 6px;
+            margin-top: 10px;
+            font-size: 11px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-box">
+        <h1 class="site-title">My Neocities Hub</h1>
+        <p class="site-subtitle">Color E-Ink Directory &amp; Projects</p>
+    </div>
+
+    <!-- Sign In / Account Section -->
+    <div class="toolbar">
+        <div class="row" id="auth-logged-out">
+            <input type="text" id="in-user" placeholder="Username" style="width: 95px;">
+            <input type="password" id="in-pass" placeholder="Password" style="width: 95px;">
+            <button type="button" class="btn" id="btn-login">Sign In</button>
+            <button type="button" class="btn" id="btn-signup">Sign Up</button>
+        </div>
+        <div class="row" id="auth-logged-in" style="display: none;">
+            <span id="user-display" style="font-weight: bold; font-size: 12px;"></span>
+            <button type="button" class="btn" id="btn-logout">Sign Out</button>
+        </div>
+        <div id="status-bar">Viewing as Guest. Tap any card to open a file.</div>
+    </div>
+
+    <!-- Admin-Only Controls (Hidden unless an Admin is signed in) -->
+    <div id="admin-controls">
+        <button type="button" class="btn" id="btn-toggle-add">+ Add Link</button>
+        <button type="button" class="btn" id="btn-toggle-edit">Edit / Remove</button>
+        <button type="button" class="btn" id="btn-toggle-export">Sync Code</button>
+    </div>
+
+    <!-- Admin-Only: Add Link Form -->
+    <div id="add-panel">
+        <div class="form-row">
+            <span class="form-label">Title:</span>
+            <input type="text" id="in-title" placeholder="e.g. Pixel Art Studio" style="width: 190px;">
+        </div>
+        <div class="form-row">
+            <span class="form-label">File / URL:</span>
+            <input type="text" id="in-file" placeholder="e.g. pixel-art.html" style="width: 190px;">
+        </div>
+        <div class="form-row">
+            <span class="form-label">Category:</span>
+            <select id="in-tag">
+                <option value="APP|#0055ff|#ffffff">APP (Blue)</option>
+                <option value="ART|#ff0000|#ffffff">ART (Red)</option>
+                <option value="BLOG|#00bb00|#000000">BLOG (Green)</option>
+                <option value="GAME|#ffdd00|#000000">GAME (Yellow)</option>
+                <option value="NOTES|#6600cc|#ffffff">NOTES (Purple)</option>
+                <option value="FILE|#000000|#ffffff">FILE (Black)</option>
+            </select>
+        </div>
+        <div class="form-row">
+            <span class="form-label">Note:</span>
+            <input type="text" id="in-desc" placeholder="Short description" style="width: 190px;">
+        </div>
+        <div class="form-row">
+            <button type="button" class="btn active" id="btn-save-link">Save Link</button>
+            <button type="button" class="btn" id="btn-cancel-add">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Admin-Only: Neocities Sync Panel -->
+    <div id="export-panel">
+        <div style="font-size: 12px; margin-bottom: 4px; font-weight: bold;">
+            Copy this list and replace DEFAULT_LINKS in index.html so all visitors see your changes:
+        </div>
+        <textarea id="export-box" rows="5" readonly style="width: 100%;"></textarea>
+        <div style="margin-top: 4px;">
+            <button type="button" class="btn" id="btn-reset-links">Reset to Default</button>
+        </div>
+    </div>
+
+    <!-- Directory Container -->
+    <div id="links-container"></div>
+
+    <div class="footer-box">
+        Hosted on Neocities &bull; E-Ink Optimized
+    </div>
+
+    <script type="text/javascript">
+        // ============================================================
+        // 1. DESIGNATE ADMINS HERE
+        // Add admin usernames and passwords below. Only these accounts
+        // can see the Add, Remove, and Sync tools when signed in.
+        // ============================================================
+        var ADMIN_ACCOUNTS = {
+            "leafsong": "1234",
+            "owner": "12345"
+        };
+
+        // Optional: list additional usernames that should have admin rights
+        var ADMIN_USERNAMES = ["leafsong", "owner"];
+        // ============================================================
+
+        // ============================================================
+        // 2. DIRECTORY LINKS (Shown to all visitors)
+        // ============================================================
+        var DEFAULT_LINKS = [
+            {
+                title: "Color E-Ink Pixel Studio",
+                file: "pixel-art.html",
+                tag: "ART",
+                bg: "#ff0000",
+                fg: "#ffffff",
+                desc: "64x64 pixel art editor with custom RGB picker and short share links."
+            },
+            {
+                title: "About & Notes",
+                file: "notes.html",
+                tag: "NOTES",
+                bg: "#0055ff",
+                fg: "#ffffff",
+                desc: "Personal notes, sketches, and updates."
+            }
+        ];
+        // ============================================================
+
+        var LINKS_KEY = "eink_homepage_links_v1";
+        var USERS_KEY = "eink_homepage_users_v1";
+        var SESSION_KEY = "eink_homepage_session_v1";
+
+        var currentUser = null;
+        var isEditMode = false;
+        var linksList = [];
+
+        function setStatus(msg) {
+            document.getElementById("status-bar").innerHTML = msg;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        // --- Admin & Account Checks ---
+        function isUserAdmin(username) {
+            if (!username) return false;
+            if (ADMIN_ACCOUNTS.hasOwnProperty(username)) return true;
+            for (var i = 0; i < ADMIN_USERNAMES.length; i++) {
+                if (ADMIN_USERNAMES[i] === username) return true;
+            }
+            return false;
+        }
+
+        function getStoredUsers() {
+            try {
+                var raw = localStorage.getItem(USERS_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveStoredUsers(usersObj) {
+            try {
+                localStorage.setItem(USERS_KEY, JSON.stringify(usersObj));
+                return true;
+            } catch (e) {
+                setStatus("Browser storage full or disabled.");
+                return false;
+            }
+        }
+
+        function updateAuthUI() {
+            var loggedOutRow = document.getElementById("auth-logged-out");
+            var loggedInRow = document.getElementById("auth-logged-in");
+            var userDisplay = document.getElementById("user-display");
+            var adminBar = document.getElementById("admin-controls");
+
+            if (currentUser) {
+                loggedOutRow.style.display = "none";
+                loggedInRow.style.display = "block";
+
+                if (isUserAdmin(currentUser)) {
+                    userDisplay.innerHTML = 'Signed in: ' + escapeHtml(currentUser) + ' <span class="role-badge role-admin">Admin</span>';
+                    adminBar.style.display = "block";
+                } else {
+                    userDisplay.innerHTML = 'Signed in: ' + escapeHtml(currentUser) + ' <span class="role-badge">Member</span>';
+                    adminBar.style.display = "none";
+                    closeAllAdminPanels();
+                }
+            } else {
+                loggedOutRow.style.display = "block";
+                loggedInRow.style.display = "none";
+                adminBar.style.display = "none";
+                closeAllAdminPanels();
+            }
+
+            renderLinks();
+        }
+
+        function closeAllAdminPanels() {
+            isEditMode = false;
+            document.getElementById("btn-toggle-edit").className = "btn";
+            document.getElementById("add-panel").style.display = "none";
+            document.getElementById("export-panel").style.display = "none";
+        }
+
+        // Sign In
+        document.getElementById("btn-login").onclick = function() {
+            var u = document.getElementById("in-user").value.replace(/^\s+|\s+$/g, "");
+            var p = document.getElementById("in-pass").value.replace(/^\s+|\s+$/g, "");
+            if (!u || !p) {
+                setStatus("Enter both username and password.");
+                return;
+            }
+
+            // 1. Check hardcoded ADMIN_ACCOUNTS first
+            if (ADMIN_ACCOUNTS.hasOwnProperty(u) && ADMIN_ACCOUNTS[u] === p) {
+                currentUser = u;
+                try { sessionStorage.setItem(SESSION_KEY, u); } catch (e) {}
+                document.getElementById("in-pass").value = "";
+                updateAuthUI();
+                setStatus("Signed in as Admin (" + escapeHtml(u) + ").");
+                return;
+            }
+
+            // 2. Check regular member accounts in localStorage
+            var users = getStoredUsers();
+            if (users[u] && users[u] === p) {
+                currentUser = u;
+                try { sessionStorage.setItem(SESSION_KEY, u); } catch (e) {}
+                document.getElementById("in-pass").value = "";
+                updateAuthUI();
+                setStatus("Signed in as " + escapeHtml(u) + ".");
+            } else {
+                setStatus("Invalid username or password.");
+            }
+        };
+
+        // Sign Up (for regular non-admin visitors)
+        document.getElementById("btn-signup").onclick = function() {
+            var u = document.getElementById("in-user").value.replace(/^\s+|\s+$/g, "");
+            var p = document.getElementById("in-pass").value.replace(/^\s+|\s+$/g, "");
+            if (!u || !p) {
+                setStatus("Enter a username and password to sign up.");
+                return;
+            }
+            if (isUserAdmin(u)) {
+                setStatus("That username is reserved for an Admin.");
+                return;
+            }
+            var users = getStoredUsers();
+            if (users[u]) {
+                setStatus("Username already exists.");
+                return;
+            }
+            users[u] = p;
+            if (saveStoredUsers(users)) {
+                setStatus("Member account created! Tap Sign In.");
+            }
+        };
+
+        // Sign Out
+        document.getElementById("btn-logout").onclick = function() {
+            currentUser = null;
+            try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+            updateAuthUI();
+            setStatus("Signed out.");
+        };
+
+        // --- Links Data & Rendering ---
+        function loadLinks() {
+            try {
+                var saved = localStorage.getItem(LINKS_KEY);
+                if (saved) {
+                    var parsed = JSON.parse(saved);
+                    if (parsed && parsed.length) {
+                        linksList = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {}
+            linksList = JSON.parse(JSON.stringify(DEFAULT_LINKS));
+        }
+
+        function saveLinks() {
+            try {
+                localStorage.setItem(LINKS_KEY, JSON.stringify(linksList));
+            } catch (e) {
+                setStatus("Saved for this session (storage full).");
+            }
+        }
+
+        function renderLinks() {
+            var container = document.getElementById("links-container");
+            container.innerHTML = "";
+            var canManage = isUserAdmin(currentUser);
+
+            if (linksList.length === 0) {
+                container.innerHTML = '<div style="border:2px solid #000; padding:10px; font-size:12px;">No links listed yet.</div>';
+                return;
+            }
+
+            for (var i = 0; i < linksList.length; i++) {
+                (function(item, index) {
+                    var card = document.createElement("a");
+                    card.className = "link-card";
+                    card.href = item.file;
+
+                    card.onclick = function(e) {
+                        if (canManage && isEditMode) {
+                            if (e && e.preventDefault) e.preventDefault();
+                            return false;
+                        }
+                    };
+
+                    var topDiv = document.createElement("div");
+                    topDiv.className = "card-top";
+
+                    var badge = document.createElement("span");
+                    badge.className = "tag-badge";
+                    badge.style.backgroundColor = item.bg || "#000000";
+                    badge.style.color = item.fg || "#ffffff";
+                    badge.innerHTML = escapeHtml(item.tag || "FILE");
+                    topDiv.appendChild(badge);
+
+                    var titleSpan = document.createElement("span");
+                    titleSpan.className = "card-title";
+                    titleSpan.innerHTML = escapeHtml(item.title);
+                    topDiv.appendChild(titleSpan);
+
+                    var fileSpan = document.createElement("span");
+                    fileSpan.className = "card-file";
+                    fileSpan.innerHTML = "[" + escapeHtml(item.file) + "]";
+                    topDiv.appendChild(fileSpan);
+
+                    card.appendChild(topDiv);
+
+                    if (item.desc) {
+                        var descP = document.createElement("p");
+                        descP.className = "card-desc";
+                        descP.innerHTML = escapeHtml(item.desc);
+                        card.appendChild(descP);
+                    }
+
+                    // Only render Remove button for verified Admins in Edit Mode
+                    if (canManage && isEditMode) {
+                        var delBtn = document.createElement("button");
+                        delBtn.type = "button";
+                        delBtn.className = "del-btn";
+                        delBtn.innerHTML = "REMOVE LINK";
+                        delBtn.onclick = function(e) {
+                            if (e && e.preventDefault) e.preventDefault();
+                            if (e && e.stopPropagation) e.stopPropagation();
+                            if (!isUserAdmin(currentUser)) return;
+
+                            linksList.splice(index, 1);
+                            saveLinks();
+                            renderLinks();
+                            updateExportBox();
+                            setStatus("Removed link.");
+                        };
+                        card.appendChild(delBtn);
+                    }
+
+                    container.appendChild(card);
+                })(linksList[i], i);
+            }
+        }
+
+        function updateExportBox() {
+            var box = document.getElementById("export-box");
+            box.value = "var DEFAULT_LINKS = " + JSON.stringify(linksList, null, 4) + ";";
+        }
+
+        // --- Admin Button Handlers ---
+        document.getElementById("btn-toggle-add").onclick = function() {
+            if (!isUserAdmin(currentUser)) return;
+            var panel = document.getElementById("add-panel");
+            var open = panel.style.display === "block";
+            panel.style.display = open ? "none" : "block";
+            document.getElementById("export-panel").style.display = "none";
+        };
+
+        document.getElementById("btn-cancel-add").onclick = function() {
+            document.getElementById("add-panel").style.display = "none";
+        };
+
+        document.getElementById("btn-save-link").onclick = function() {
+            if (!isUserAdmin(currentUser)) {
+                setStatus("Admin access required.");
+                return;
+            }
+            var title = document.getElementById("in-title").value.replace(/^\s+|\s+$/g, "");
+            var file = document.getElementById("in-file").value.replace(/^\s+|\s+$/g, "");
+            var desc = document.getElementById("in-desc").value.replace(/^\s+|\s+$/g, "");
+            var tagParts = document.getElementById("in-tag").value.split("|");
+
+            if (!title || !file) {
+                setStatus("Enter both a Title and a File name.");
+                return;
+            }
+
+            linksList.push({
+                title: title,
+                file: file,
+                tag: tagParts[0],
+                bg: tagParts[1],
+                fg: tagParts[2],
+                desc: desc
+            });
+
+            saveLinks();
+            renderLinks();
+            updateExportBox();
+
+            document.getElementById("in-title").value = "";
+            document.getElementById("in-file").value = "";
+            document.getElementById("in-desc").value = "";
+            document.getElementById("add-panel").style.display = "none";
+            setStatus("Added: " + escapeHtml(title));
+        };
+
+        document.getElementById("btn-toggle-edit").onclick = function() {
+            if (!isUserAdmin(currentUser)) return;
+            isEditMode = !isEditMode;
+            this.className = isEditMode ? "btn active" : "btn";
+            renderLinks();
+            setStatus(isEditMode ? "Edit mode: tap Remove Link to delete." : "Tap any card to open a file.");
+        };
+
+        document.getElementById("btn-toggle-export").onclick = function() {
+            if (!isUserAdmin(currentUser)) return;
+            var panel = document.getElementById("export-panel");
+            var open = panel.style.display === "block";
+            panel.style.display = open ? "none" : "block";
+            document.getElementById("add-panel").style.display = "none";
+            if (!open) {
+                updateExportBox();
+                var box = document.getElementById("export-box");
+                box.focus();
+                box.select();
+            }
+        };
+
+        document.getElementById("btn-reset-links").onclick = function() {
+            if (!isUserAdmin(currentUser)) return;
+            linksList = JSON.parse(JSON.stringify(DEFAULT_LINKS));
+            saveLinks();
+            renderLinks();
+            updateExportBox();
+            setStatus("Reset to default links.");
+        };
+
+        // Initialize
+        try {
+            var savedSession = sessionStorage.getItem(SESSION_KEY);
+            if (savedSession) currentUser = savedSession;
+        } catch (e) {}
+
+        loadLinks();
+        updateAuthUI();
+    </script>
+</body>
+</html>
