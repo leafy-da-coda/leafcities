@@ -1705,7 +1705,7 @@ Set New Password Now
 <div id="adminRecoveryOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000001;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Admin account recovery</h2>
-<div class="small">Verify the recovery admin, search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
+<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
 <div id="adminRecoveryStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="adminRecoveryPassword" type="password" placeholder="Admin password" autocomplete="off">
 <label for="adminRecoverySearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
@@ -1724,7 +1724,7 @@ Set New Password Now
 <div id="roleManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000003;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Manage account roles</h2>
-<div class="small">Verify the designated admin account, select a user, then choose a role. Roles and permission flags are saved on the account.</div>
+<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), select a user, then choose a role. Roles and permission flags are saved on the account.</div>
 <div id="roleManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="roleManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
 <label for="roleManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
@@ -1743,7 +1743,7 @@ Set New Password Now
 <div id="banManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000004;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Ban or unban users</h2>
-<div class="small">Verify the designated admin account, search for a user, then choose an action. Bans apply to the selected account email and username.</div>
+<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), search for a user, then choose an action. Bans apply to the selected account email and username.</div>
 <div id="banManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="banManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
 <label for="banManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
@@ -4727,13 +4727,12 @@ document.getElementById("banManagerSelected").textContent="No account selected."
 }
 function runBanManagerAction(doBan){
 var pw=document.getElementById("banManagerPassword").value,email=document.getElementById("banManagerList").value,username="",reason=String(document.getElementById("banManagerReason").value||"").replace(/^\s+|\s+$/g,"");
-if(!pw){banManagerStatus("Enter the admin account password.");return;}if(!email){banManagerStatus("Select an account first.");return;}
-if(email===ADMIN_RECOVERY_EMAIL){banManagerStatus("The designated recovery admin cannot be banned here.");return;}
+if(!pw){banManagerStatus("Enter an admin account password.");return;}if(!email){banManagerStatus("Select an account first.");return;}
 var rows=window.kcBanAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){username=rows[i].username;break;}}
 if(!username){banManagerStatus("Could not identify the selected account.");return;}
-banManagerStatus("Verifying admin account...");var x=new XMLHttpRequest();x.timeout=10000;
-x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){banManagerStatus("Could not verify admin account. Check the connection.");return;}
-var a=safeParseJSON(x.responseText,null);if(!a||toTitleCase(String(a.username||""))!==ADMIN_RECOVERY_USERNAME||!a.passHash||a.passHash!==hashPassword(pw,ADMIN_RECOVERY_EMAIL)){banManagerStatus("Admin verification failed.");return;}
+for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(email===ADMIN_AUTH_ACCOUNTS[ai].email){banManagerStatus("An admin account cannot be banned here.");return;}}
+banManagerStatus("Verifying an admin account...");
+verifyAdminPassword(pw,function(){
 var record=doBan?{until:0,reason:reason,bannedAt:new Date().getTime(),style:"banner"}:null;
 var paths=["/bannedEmails/"+clean(email),"/bannedUsernames/"+clean(username.toLowerCase())],done=0,failed=false;
 banManagerStatus(doBan?"Applying permanent ban...":"Removing ban...");
@@ -4746,8 +4745,7 @@ save.open(doBan?"PUT":"DELETE",DATABASE+path+".json",true);
 if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify(record));}else{save.send();}
 })(paths[j]);
 }
-};
-x.onerror=function(){banManagerStatus("Could not reach the admin account.");};x.ontimeout=function(){banManagerStatus("Admin check timed out.");};x.open("GET",DATABASE+"/users/"+clean(ADMIN_RECOVERY_EMAIL)+".json?ts="+new Date().getTime(),true);x.send();
+},function(){banManagerStatus("Admin verification failed.");},function(){banManagerStatus("Could not verify admin accounts. Check the connection.");});
 }
 
 /* Admin role manager: stores a role preset and its named permission flags per account. */
@@ -4796,23 +4794,42 @@ document.getElementById("roleManagerPermissions").textContent=txt+(items.length?
 }
 function saveManagedRole(){
 var pw=document.getElementById("roleManagerPassword").value,email=document.getElementById("roleManagerList").value,role=document.getElementById("roleManagerRole").value;
-if(!pw){roleManagerStatus("Enter the admin account password.");return;}if(!email){roleManagerStatus("Select an account first.");return;}
+if(!pw){roleManagerStatus("Enter an admin account password.");return;}if(!email){roleManagerStatus("Select an account first.");return;}
 if(["member","moderator","admin"].indexOf(role)<0){roleManagerStatus("Choose a listed role.");return;}
-roleManagerStatus("Verifying admin account...");var x=new XMLHttpRequest();x.timeout=10000;
-x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){roleManagerStatus("Could not verify admin account. Check the connection.");return;}
-var a=safeParseJSON(x.responseText,null);if(!a||toTitleCase(String(a.username||""))!==ADMIN_RECOVERY_USERNAME||!a.passHash||a.passHash!==hashPassword(pw,ADMIN_RECOVERY_EMAIL)){roleManagerStatus("Admin verification failed.");return;}
+roleManagerStatus("Verifying an admin account...");
+verifyAdminPassword(pw,function(){
 roleManagerStatus("Saving role...");var save=new XMLHttpRequest();save.timeout=10000;
 save.onreadystatechange=function(){if(save.readyState!=4){return;}if(save.status<200||save.status>=300){roleManagerStatus("Could not save role. Check the connection.");return;}
 roleManagerStatus("Saved "+role+" role for "+email+".");var rows=window.kcRoleAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){rows[i].role=role;break;}}filterRoleAccounts();document.getElementById("roleManagerList").value=email;
 };save.onerror=function(){roleManagerStatus("Could not save role. Check the connection.");};save.ontimeout=function(){roleManagerStatus("Saving role timed out.");};save.open("PATCH",DATABASE+"/users/"+clean(email)+".json",true);save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify({role:role,permissions:ROLE_PERMISSION_PRESETS[role]}));
-};
-x.onerror=function(){roleManagerStatus("Could not reach the admin account.");};x.ontimeout=function(){roleManagerStatus("Admin check timed out.");};x.open("GET",DATABASE+"/users/"+clean(ADMIN_RECOVERY_EMAIL)+".json?ts="+new Date().getTime(),true);x.send();
+},function(){roleManagerStatus("Admin verification failed.");},function(){roleManagerStatus("Could not verify admin accounts. Check the connection.");});
 }
-
 /* Local-app recovery admin. The admin identity is fixed; each reset still
    verifies its current password against the account record. */
 var ADMIN_RECOVERY_EMAIL = "leafyhehe@chat.com";
 var ADMIN_RECOVERY_USERNAME = "Leafsong";
+var ADMIN_AUTH_ACCOUNTS = [
+{email:ADMIN_RECOVERY_EMAIL,username:ADMIN_RECOVERY_USERNAME},
+{email:"+leafsong+@chat.com",username:"+leafsong+"}
+];
+/* Verify a submitted password against either explicitly designated admin account. */
+function verifyAdminPassword(password,onSuccess,onFailure,onUnavailable){
+var index=0,hadNetworkError=false;
+function next(){
+if(index>=ADMIN_AUTH_ACCOUNTS.length){if(hadNetworkError){onUnavailable();}else{onFailure();}return;}
+var identity=ADMIN_AUTH_ACCOUNTS[index++],x=new XMLHttpRequest(),finished=false;
+function done(networkError){if(finished){return;}finished=true;if(networkError){hadNetworkError=true;}next();}
+x.timeout=10000;
+x.onreadystatechange=function(){if(x.readyState!=4||finished){return;}if(x.status<200||x.status>=300){done(true);return;}
+var rec=safeParseJSON(x.responseText,null);
+if(rec&&String(rec.username||"").toLowerCase()===identity.username.toLowerCase()&&rec.passHash&&rec.passHash===hashPassword(password,identity.email)){finished=true;onSuccess(identity);return;}
+done(false);
+};
+x.onerror=function(){done(true);};x.ontimeout=function(){done(true);};
+x.open("GET",DATABASE+"/users/"+clean(identity.email)+".json?ts="+new Date().getTime(),true);x.send();
+}
+next();
+}
 function openAdminRecovery(){
 var signedEmail = storageGet("chattyEmail");
 var signedName = storageGet("chattyUsername");
@@ -4931,25 +4948,14 @@ if(!adminPassword){ recoveryStatus("Enter the recovery admin password."); return
 if(!targetEmail || !targetUsername){ recoveryStatus("Enter the target account email and username."); return; }
 var remaining = currentLockRemaining(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
 if(remaining>0){ recoveryStatus("Admin check locked. Try again in " + formatLockRemaining(remaining) + "."); return; }
-recoveryStatus("Verifying recovery admin...");
-var adminXhr = new XMLHttpRequest();
-adminXhr.timeout = 10000;
-adminXhr.onreadystatechange = function(){
-if(adminXhr.readyState!=4){ return; }
-if(adminXhr.status<200 || adminXhr.status>=300){ recoveryStatus("Could not verify the admin account. Check the connection."); return; }
-var admin = safeParseJSON(adminXhr.responseText,null);
-if(!admin || toTitleCase(String(admin.username||""))!=ADMIN_RECOVERY_USERNAME || !admin.passHash || admin.passHash!=hashPassword(adminPassword,ADMIN_RECOVERY_EMAIL)){
-registerLoginFailure(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
-recoveryStatus("Admin verification failed.");
-return;
-}
+recoveryStatus("Verifying an admin account...");
+verifyAdminPassword(adminPassword,function(){
 clearLoginLockState(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
 loadRecoveryTarget();
-};
-adminXhr.onerror = function(){ recoveryStatus("Could not reach the admin account. Check the connection."); };
-adminXhr.ontimeout = function(){ recoveryStatus("Admin verification timed out. Try again."); };
-adminXhr.open("GET",DATABASE + "/users/" + clean(ADMIN_RECOVERY_EMAIL) + ".json?ts=" + new Date().getTime(),true);
-adminXhr.send();
+},function(){
+registerLoginFailure(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
+recoveryStatus("Admin verification failed.");
+},function(){recoveryStatus("Could not verify admin accounts. Check the connection.");});
 function loadRecoveryTarget(){
 recoveryStatus("Checking target account...");
 var targetXhr = new XMLHttpRequest();
