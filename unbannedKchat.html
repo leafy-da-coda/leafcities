@@ -1757,6 +1757,22 @@ Set New Password Now
 <button type="button" onclick="closeBanManager()">Close</button>
 <div class="small" style="margin-top:8px;">Client-side admin checks can be bypassed; secure enforcement requires Firebase rules or trusted server code.</div>
 </div></div>
+<div id="autocorrectManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000005;background:#fff;color:#000;overflow:auto;padding:16px;">
+<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
+<h2 style="margin-top:0;">Global autocorrect</h2>
+<div class="small">Rules change new messages before they are sent, so everyone sees the corrected text. Older messages are not changed. Exact text matches are case-insensitive.</div>
+<div id="autocorrectManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
+<input id="autocorrectAdminPassword" type="password" placeholder="Password for either admin account" autocomplete="off">
+<label for="autocorrectFind" class="small" style="display:block;margin-top:10px;">Text to replace</label>
+<input id="autocorrectFind" type="text" maxlength="100" placeholder="For example: teh">
+<label for="autocorrectReplace" class="small" style="display:block;margin-top:8px;">Replace with</label>
+<input id="autocorrectReplace" type="text" maxlength="150" placeholder="For example: the">
+<button type="button" onclick="addGlobalAutocorrect()">Add rule</button>
+<div class="small" style="margin:10px 0 4px;"><b>Current rules</b></div>
+<div id="autocorrectRulesList" style="max-height:220px;overflow:auto;border:1px solid #777;padding:6px;"></div>
+<button type="button" onclick="closeAutocorrectManager()">Close</button>
+<div class="small" style="margin-top:8px;">Admin checks in this page can be bypassed. Secure control requires Firebase rules or trusted server code.</div>
+</div></div>
 <div id="mustChangePasswordOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000002;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:10% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Set a new password</h2>
@@ -1946,6 +1962,7 @@ when this gets swapped for the real gate or the real app. -->
     <button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
     <button type="button" onclick="openRoleManager()">Manage account roles</button>
     <button type="button" onclick="openBanManager()">Ban or unban users</button>
+    <button type="button" onclick="openAutocorrectManager()">Manage global autocorrect</button>
     <button data-act="signout">Sign out</button>
 
     <div id="settingsSection">
@@ -2271,7 +2288,7 @@ var automationRules = [];
 /* admin-defined message formatting: custom text/emoji
 replacements and which HTML tags (if any) get re-enabled in
 messages, kept at /formattingConfig in Firebase */
-var formattingConfig = {replacements:[], allowedTags:{}, emojisEnabled:true};
+var formattingConfig = {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
 
 /* whether this deviceID is currently banned - checked on
 load and periodically, and enforced before sending */
@@ -4748,6 +4765,15 @@ if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSO
 },function(){banManagerStatus("Admin verification failed.");},function(){banManagerStatus("Could not verify admin accounts. Check the connection.");});
 }
 
+/* Admin-managed global autocorrect rules are shared through formattingConfig. */
+function autocorrectStatus(message){var el=document.getElementById("autocorrectManagerStatus");if(el){el.textContent=message;}}
+function openAutocorrectManager(){document.getElementById("autocorrectAdminPassword").value="";document.getElementById("autocorrectFind").value="";document.getElementById("autocorrectReplace").value="";document.getElementById("autocorrectManagerOverlay").style.display="block";autocorrectStatus("");renderAutocorrectRules();}
+function closeAutocorrectManager(){document.getElementById("autocorrectManagerOverlay").style.display="none";document.getElementById("autocorrectAdminPassword").value="";}
+function renderAutocorrectRules(){var box=document.getElementById("autocorrectRulesList"),rules=(formattingConfig&&formattingConfig.autocorrectRules)||[];box.innerHTML="";if(!rules.length){box.textContent="No rules set.";return;}for(var i=0;i<rules.length&&i<50;i++){var row=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");row.style.cssText="padding:5px 2px;border-bottom:1px solid #ccc;";label.textContent="“"+String(rules[i].find||"")+"” → “"+String(rules[i].replace||"")+"” ";button.type="button";button.textContent="Remove";button.setAttribute("data-rule-index",String(i));button.onclick=function(){removeGlobalAutocorrect(parseInt(this.getAttribute("data-rule-index"),10));};row.appendChild(label);row.appendChild(button);box.appendChild(row);}}
+function persistAutocorrectRules(rules,password,successText){autocorrectStatus("Verifying an admin account...");verifyAdminPassword(password,function(){autocorrectStatus("Saving shared rules...");var x=new XMLHttpRequest();x.timeout=10000;x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){autocorrectStatus("Save failed. Check the connection and try again.");return;}formattingConfig.autocorrectRules=rules;try{localStorage.setItem("formattingConfig",JSON.stringify(formattingConfig));}catch(e){}renderAutocorrectRules();autocorrectStatus(successText);};x.onerror=function(){autocorrectStatus("Save failed. Check the connection and try again.");};x.ontimeout=function(){autocorrectStatus("Save timed out.");};x.open("PATCH",DATABASE+"/formattingConfig.json",true);x.setRequestHeader("Content-Type","application/json");x.send(JSON.stringify({autocorrectRules:rules}));},function(){autocorrectStatus("Admin verification failed.");},function(){autocorrectStatus("Could not verify admin accounts. Check the connection.");});}
+function addGlobalAutocorrect(){var pw=document.getElementById("autocorrectAdminPassword").value,find=String(document.getElementById("autocorrectFind").value||""),replace=String(document.getElementById("autocorrectReplace").value||""),rules=(formattingConfig&&formattingConfig.autocorrectRules||[]).slice(0);if(!pw){autocorrectStatus("Enter an admin account password.");return;}if(!find||find.length>100){autocorrectStatus("Enter text to replace (1–100 characters).");return;}if(replace.length>150){autocorrectStatus("Replacement must be 150 characters or fewer.");return;}if(rules.length>=50){autocorrectStatus("The limit is 50 autocorrect rules.");return;}for(var i=0;i<rules.length;i++){if(String(rules[i].find||"").toLowerCase()===find.toLowerCase()){autocorrectStatus("A rule for that text already exists.");return;}}rules.push({find:find,replace:replace,enabled:true});persistAutocorrectRules(rules,pw,"Rule added. It will apply to new messages for everyone.");}
+function removeGlobalAutocorrect(index){var pw=document.getElementById("autocorrectAdminPassword").value,rules=(formattingConfig&&formattingConfig.autocorrectRules||[]).slice(0);if(!pw){autocorrectStatus("Enter an admin account password before removing a rule.");return;}if(isNaN(index)||index<0||index>=rules.length){return;}rules.splice(index,1);persistAutocorrectRules(rules,pw,"Rule removed.");}
+
 /* Admin role manager: stores a role preset and its named permission flags per account. */
 var ROLE_PERMISSION_PRESETS = {
 member: { useChat: true, moderateContent: false, resetAccounts: false, manageRoles: false },
@@ -6330,13 +6356,13 @@ localStorage.getItem("formattingConfig");
 if(raw){
 
 formattingConfig =
-JSON.parse(raw) || {replacements:[], allowedTags:{}, emojisEnabled:true};
+JSON.parse(raw) || {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
 
 }
 
 }catch(e){
 
-formattingConfig = {replacements:[], allowedTags:{}, emojisEnabled:true};
+formattingConfig = {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
 
 }
 
@@ -6356,6 +6382,7 @@ safeParseJSON(xhr.responseText,null);
 var cfg =
 {
 replacements:(data && data.replacements) ? data.replacements : [],
+autocorrectRules:(data && data.autocorrectRules) ? data.autocorrectRules : [],
 allowedTags:(data && data.allowedTags) ? data.allowedTags : {},
 emojisEnabled:(data && data.emojisEnabled===false) ? false : true
 };
@@ -17398,6 +17425,15 @@ scrollMainToTop();
 
 }
 
+function applyGlobalAutocorrect(text){
+var rules=(formattingConfig&&formattingConfig.autocorrectRules)||[],out=String(text),i,r,find,re;
+for(i=0;i<rules.length&&i<50;i++){
+r=rules[i];if(!r||r.enabled===false||!r.find){continue;}
+find=String(r.find);if(find.length>100){continue;}
+try{re=new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");out=out.replace(re,function(){return String(r.replace||"");});}catch(e){}
+}
+return out;
+}
 function sendMessage(){
 
 if(sending)
@@ -17467,13 +17503,13 @@ return;
 }
 
 if(checkForSlashCommand(text)){
-
 messageInput.value = "";
-
 return;
-
 }
-
+/* Shared autocorrect changes ordinary message text before it is stored. */
+text = applyGlobalAutocorrect(text);
+if(text===""){messageInput.value="";return;}
+if(text.length>MAX_MESSAGE_LENGTH){alert("The autocorrect result is over the "+MAX_MESSAGE_LENGTH+" character limit. Adjust the rule or shorten the message.");return;}
 /* DAILY MESSAGE LIMIT - admin-configurable per email/
 username at /messageRateLimitsConfig/{cleanEmail} (see
 bans.html). The cap itself (myMessageLimit) comes from
