@@ -19286,9 +19286,15 @@ startRefreshLoop();
   /* ================= LAYOUT + TABS ================= */
   var page = 0, stickNext = true, lastPageShown = 0, pendingJump = null;
   function docH() { return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight); }
-  function pageY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
-  function nearBottom() { return (docH() - pageY() - (window.innerHeight || 600)) < 170; }
-  function scrollBottom() { try { window.scrollTo(0, docH()); } catch (e) {} }
+  function pageY() { return window.pageYOffset || document.documentElement.scrollTop || (document.body && document.body.scrollTop) || 0; }
+  function scrollToY(y) {
+    y = Math.max(0, Number(y) || 0);
+    try { window.scrollTo(0, y); } catch (e) {}
+    try { document.documentElement.scrollTop = y; } catch (e2) {}
+    try { if (document.body) { document.body.scrollTop = y; } } catch (e3) {}
+  }
+  function nearBottom() { return (docH() - pageY() - (window.innerHeight || document.documentElement.clientHeight || (document.body && document.body.clientHeight) || 600)) < 170; }
+  function scrollBottom() { scrollToY(Math.max(0, docH() - (window.innerHeight || document.documentElement.clientHeight || (document.body && document.body.clientHeight) || 600))); }
   function layout() {
     var hh, sh, ph, ch, avail, pl = $('lpinned');
     if (page === 0) {
@@ -19319,7 +19325,7 @@ startRefreshLoop();
     if (open && !listSearch) { $('sheetTitle').innerHTML = esc(titles[open]); bar.style.display = 'block'; bar.style.left = (open === 'notif') ? '0' : ''; }
     else { bar.style.display = 'none'; }
     $('sres').style.paddingTop = listSearch ? ($('ltop').offsetHeight + 10) + 'px' : '';
-    if (open) { try { window.scrollTo(0, 0); } catch (e) {} } else { try { window.scrollTo(0, sheetY); } catch (e2) {} }
+    if (open) { scrollToY(0); } else { scrollToY(sheetY); }
   }
   function show(n) {
     var i, tabs = $('bottombar').getElementsByTagName('a'), was = page;
@@ -19333,7 +19339,7 @@ startRefreshLoop();
     if (n === 3) { renderSettings(false); }
     if (n === 4 && window.upRender) { window.upRender(); }
     layout();
-    if (n !== 0) { try { window.scrollTo(0, 0); } catch (e) {} }
+    if (n !== 0) { scrollToY(0); }
   }
 
   /* ================= CHAT LIST (pins, unread notifications) ================= */
@@ -19545,18 +19551,18 @@ startRefreshLoop();
       jumpEl = null;
       for (c = messagesDiv.firstChild; c; c = c.nextSibling) { if (c.getAttribute && c.getAttribute('data-msgid') === pendingJump.key) { jumpEl = c; } }
       if (jumpEl) {
-        try { window.scrollTo(0, Math.max(0, jumpEl.getBoundingClientRect().top + pageY() - 130)); } catch (e) {}
+        scrollToY(Math.max(0, jumpEl.getBoundingClientRect().top + pageY() - 130));
         jumpEl.className += ' flash'; (function (el) { setTimeout(function () { el.className = el.className.replace(' flash', ''); }, 2500); })(jumpEl);
         pendingJump = null; stickNext = false; lastPageShown = currentPage; updatePaginationControls(); return;
       } else if (currentPage < 3 && !noMoreOlderMessages) { loadingOlder = false; loadOlderMessages(); return; }
       else { notify('That message is older than the loaded messages. Scroll up to load more.'); pendingJump = null; }
     }
     if (olderAnchor) {
-      try { window.scrollTo(0, olderAnchor.y + (docH() - olderAnchor.h)); } catch (e4) {}
+      scrollToY(olderAnchor.y + (docH() - olderAnchor.h));
       olderAnchor = null; loadingOlder = false; lastOlderAt = nowT;
     } else if (stickNext || (near && currentPage === 0)) { scrollBottom(); stickNext = false; }
-    else if (currentPage !== lastPageShown) { try { window.scrollTo(0, 0); } catch (e2) {} }
-    else { try { window.scrollTo(0, y); } catch (e3) {} }
+    else if (currentPage !== lastPageShown) { scrollToY(0); }
+    else { scrollToY(y); }
     lastPageShown = currentPage;
     updatePaginationControls();
   };
@@ -19960,7 +19966,7 @@ startRefreshLoop();
       $('refreshSeconds').value = Math.round(refreshIntervalMs / 100) / 10;
       renderUserColorList();
     } catch (e) {}
-    if (keep) { try { window.scrollTo(0, y); } catch (e2) {} }
+    if (keep) { scrollToY(y); }
   }
   function holidayBlock() { try { return window.kcHolidaySettings ? window.kcHolidaySettings() : ''; } catch (e) { return ''; } }
   function onOff(v) { return v ? 'On' : 'Off'; }
@@ -20222,7 +20228,7 @@ startRefreshLoop();
       case 'refresh': try { refreshAllNow(); flash('Refreshing...'); } catch (e) {} break;
       case 'newchat': openNewChat(); break;
       case 'scrollL': $('llist').scrollTop = $('llist').scrollTop + parseInt(A(el, 'd'), 10) * Math.round($('llist').clientHeight * 0.8); break;
-      case 'scrollM': try { window.scrollBy(0, parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || 600) * 0.6)); } catch (e2) {} break;
+      case 'scrollM': scrollToY(pageY() + parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || document.documentElement.clientHeight || 600) * 0.6)); break;
       case 'info': if ($('info').style.display === 'block') { infoClose(); } else { infoOpen(); } break;
       case 'infoclose': infoClose(); break;
       case 'pin':
@@ -20259,7 +20265,7 @@ startRefreshLoop();
       case 'outline': theme.outline = !theme.outline; saveTheme(); renderSettings(true); bumpRender(); try { renderMessagePage(); } catch (e7) {} break;
       case 'themereset': theme.mine = ''; theme.other = ''; theme.chatBg = ''; theme.appBg = ''; theme.outline = true; applyAppearance(); saveTheme(); renderSettings(true); bumpRender(); try { renderMessagePage(); } catch (e8) {} break;
       case 'back': setView('list'); renderChats(); break;
-      case 'wscroll': try { window.scrollBy(0, parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || 600) * 0.7)); } catch (ew) {} break;
+      case 'wscroll': scrollToY(pageY() + parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || document.documentElement.clientHeight || 600) * 0.7)); break;
       case 'sheetclose':
         if (sheet === 'notif') { closePanel(); }
         else { $('info').style.display = 'none'; $('sres').style.display = 'none'; $('cmds').style.display = 'none'; $('games').style.display = 'none'; if (sq) { closeSearch(); } }
@@ -20361,7 +20367,7 @@ startRefreshLoop();
     var ids = ['overlay', 'tttOverlay', 'chessOverlay', 'accountGateOverlay'], i, el, on;
     for (i = 0; i < ids.length; i++) {
       el = $(ids[i]); on = !!el && el.style.display === 'block';
-      if (on && !ovPrev[ids[i]]) { try { window.scrollTo(0, 0); } catch (e) {} }
+      if (on && !ovPrev[ids[i]]) { scrollToY(0); }
       ovPrev[ids[i]] = on;
     }
   }, cfg.perf ? 1000 : 250);
