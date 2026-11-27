@@ -2,6 +2,7 @@
 <html><head>
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kobo Messages</title>
 
 <!-- Kobo/e-ink browsers generally can't render color emoji fonts,
@@ -1705,7 +1706,7 @@ Set New Password Now
 <div id="adminRecoveryOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000001;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:420px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Admin account recovery</h2>
-<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
+<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
 <div id="adminRecoveryStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="adminRecoveryPassword" type="password" placeholder="Admin password" autocomplete="off">
 <label for="adminRecoverySearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
@@ -1724,7 +1725,7 @@ Set New Password Now
 <div id="roleManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000003;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Manage account roles</h2>
-<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), select a user, then choose a role. Roles and permission flags are saved on the account.</div>
+<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), select a user, then choose a role. Roles and permission flags are saved on the account.</div>
 <div id="roleManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="roleManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
 <label for="roleManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
@@ -1743,17 +1744,17 @@ Set New Password Now
 <div id="banManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000004;background:#fff;color:#000;overflow:auto;padding:16px;">
 <div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
 <h2 style="margin-top:0;">Ban or unban users</h2>
-<div class="small">Verify either admin account (leafyhehe@chat.com or +leafsong+@chat.com), search for a user, then choose an action. Bans apply to the selected account email and username.</div>
+<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), search for a user, then choose an action. Bans apply to the selected account email and username.</div>
 <div id="banManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
 <input id="banManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
 <label for="banManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
 <input id="banManagerSearch" type="text" placeholder="Type part of an email" oninput="filterBanAccounts()" autocomplete="off">
-<select id="banManagerList" size="5" onchange="selectBanAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="">Loading accounts...</option></select>
+<select id="banManagerList" size="5" onchange="selectBanAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="" selected>Loading accounts...</option></select>
 <div id="banManagerSelected" class="small" style="margin:6px 0;">No account selected.</div>
 <label for="banManagerReason" class="small" style="display:block;margin-top:10px;">Reason (optional)</label>
 <input id="banManagerReason" type="text" maxlength="240" placeholder="Reason for ban">
-<button type="button" onclick="runBanManagerAction(true)">Ban selected user</button>
-<button type="button" onclick="runBanManagerAction(false)">Unban selected user</button>
+<button id="banManagerBanButton" type="button" onclick="runBanManagerAction(true)">Ban selected user</button>
+<button id="banManagerUnbanButton" type="button" onclick="runBanManagerAction(false)">Unban selected user</button>
 <button type="button" onclick="closeBanManager()">Close</button>
 <div class="small" style="margin-top:8px;">Client-side admin checks can be bypassed; secure enforcement requires Firebase rules or trusted server code.</div>
 </div></div>
@@ -1762,7 +1763,7 @@ Set New Password Now
 <h2 style="margin-top:0;">Global autocorrect</h2>
 <div class="small">Rules change new messages before they are sent, so everyone sees the corrected text. Older messages are not changed. Exact text matches are case-insensitive.</div>
 <div id="autocorrectManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
-<input id="autocorrectAdminPassword" type="password" placeholder="Password for either admin account" autocomplete="off">
+<input id="autocorrectAdminPassword" type="password" placeholder="Password for a designated admin account" autocomplete="off">
 <label for="autocorrectFind" class="small" style="display:block;margin-top:10px;">Text to replace</label>
 <input id="autocorrectFind" type="text" maxlength="100" placeholder="For example: teh">
 <label for="autocorrectReplace" class="small" style="display:block;margin-top:8px;">Replace with</label>
@@ -4717,52 +4718,77 @@ document.getElementById("banManagerSearch").value="";
 document.getElementById("banManagerReason").value="";
 document.getElementById("banManagerSelected").textContent="No account selected.";
 document.getElementById("banManagerOverlay").style.display="block";
+banManagerStatus("");
 loadBanAccounts();
 }
-function closeBanManager(){document.getElementById("banManagerOverlay").style.display="none";document.getElementById("banManagerPassword").value="";}
+function closeBanManager(){
+window.kcBanLoadToken=(window.kcBanLoadToken||0)+1;
+document.getElementById("banManagerOverlay").style.display="none";
+document.getElementById("banManagerPassword").value="";
+}
 function banManagerStatus(text){var el=document.getElementById("banManagerStatus");if(el){el.textContent=text;}}
+function setBanActionBusy(busy){
+var b=document.getElementById("banManagerBanButton"),u=document.getElementById("banManagerUnbanButton");
+if(b){b.disabled=!!busy;}if(u){u.disabled=!!busy;}
+window.kcBanActionBusy=!!busy;
+}
+function banAccountEmail(account,key){
+var email=String(account.email||"").toLowerCase();
+if(email.indexOf("@")>=0){return email;}
+email=String(key||"").toLowerCase();
+if(email.indexOf("@")>=0){var at=email.indexOf("@");return email.substring(0,at)+"@"+email.substring(at+1).replace(/_/g,".");}
+return email.replace(/_/g,".")+"@chat.com";
+}
 function loadBanAccounts(){
-var list=document.getElementById("banManagerList");list.innerHTML="<option value=''>Loading accounts...</option>";
-var x=new XMLHttpRequest();x.timeout=12000;
-x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){list.innerHTML="<option value=''>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");return;}
+var list=document.getElementById("banManagerList"),token=(window.kcBanLoadToken||0)+1;
+window.kcBanLoadToken=token;window.kcBanAccounts=[];
+list.innerHTML="<option value='' selected>Loading accounts...</option>";
+var x=new XMLHttpRequest(),settled=false;x.timeout=12000;
+x.onreadystatechange=function(){if(x.readyState!=4||settled){return;}settled=true;if(token!==window.kcBanLoadToken){return;}
+if(x.status<200||x.status>=300){list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");return;}
 var data=safeParseJSON(x.responseText,{}),rows=[],k,a,e;
-for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}rows.push({email:e,username:toTitleCase(String(a.username))});}
-rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcBanAccounts=rows;filterBanAccounts();
+for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=banAccountEmail(a,k);if(!e||e.indexOf("@")<0){continue;}rows.push({email:e,username:toTitleCase(String(a.username))});}
+rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcBanAccounts=rows;banManagerStatus("");filterBanAccounts();
 };
-x.onerror=function(){banManagerStatus("Could not load accounts. Check the connection.");};x.ontimeout=function(){banManagerStatus("Account list timed out.");};
-x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();
+x.onerror=function(){if(settled||token!==window.kcBanLoadToken){return;}settled=true;list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");};
+x.ontimeout=function(){if(settled||token!==window.kcBanLoadToken){return;}settled=true;list.innerHTML="<option value='' selected>Account list timed out</option>";banManagerStatus("Account list timed out.");};
+try{x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();}catch(err){if(!settled){settled=true;list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");}}
 }
 function filterBanAccounts(){
-var rows=window.kcBanAccounts||[],q=String(document.getElementById("banManagerSearch").value||"").toLowerCase(),l=document.getElementById("banManagerList"),old=l.value,n=0;
-l.innerHTML="";for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username;l.appendChild(o);n++;}
-if(!n){l.innerHTML="<option value=''>No matching accounts</option>";}else if(old){l.value=old;}
+var rows=window.kcBanAccounts||[],q=String(document.getElementById("banManagerSearch").value||"").toLowerCase(),l=document.getElementById("banManagerList"),old=l.value,n=0,placeholder=document.createElement("option");
+l.innerHTML="";placeholder.value="";placeholder.selected=true;l.appendChild(placeholder);
+for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0&&rows[i].username.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username;l.appendChild(o);n++;}
+placeholder.textContent=n?"Choose an account ("+n+" found)":"No matching accounts";
+if(old){l.value=old;}
+if(!old||l.value!==old){l.value="";selectBanAccount();}
 }
 function selectBanAccount(){
 var e=document.getElementById("banManagerList").value,rows=window.kcBanAccounts||[];
-for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("banManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";return;}}
+for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("banManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";banManagerStatus("");return;}}
 document.getElementById("banManagerSelected").textContent="No account selected.";
 }
 function runBanManagerAction(doBan){
+if(window.kcBanActionBusy){return;}
 var pw=document.getElementById("banManagerPassword").value,email=document.getElementById("banManagerList").value,username="",reason=String(document.getElementById("banManagerReason").value||"").replace(/^\s+|\s+$/g,"");
-if(!pw){banManagerStatus("Enter an admin account password.");return;}if(!email){banManagerStatus("Select an account first.");return;}
+if(!pw){banManagerStatus("Enter an admin account password.");return;}if(!email){banManagerStatus("Choose an account from the list first.");return;}
 var rows=window.kcBanAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){username=rows[i].username;break;}}
-if(!username){banManagerStatus("Could not identify the selected account.");return;}
-for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(email===ADMIN_AUTH_ACCOUNTS[ai].email){banManagerStatus("An admin account cannot be banned here.");return;}}
-banManagerStatus("Verifying an admin account...");
+if(!username){banManagerStatus("Could not identify the selected account. Reload the account list and try again.");return;}
+for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(email.toLowerCase()===ADMIN_AUTH_ACCOUNTS[ai].email.toLowerCase()){banManagerStatus("An admin account cannot be banned here.");return;}}
+setBanActionBusy(true);banManagerStatus("Verifying an admin account...");
 verifyAdminPassword(pw,function(){
 var record=doBan?{until:0,reason:reason,bannedAt:new Date().getTime(),style:"banner"}:null;
 var paths=["/bannedEmails/"+clean(email),"/bannedUsernames/"+clean(username.toLowerCase())],done=0,failed=false;
 banManagerStatus(doBan?"Applying permanent ban...":"Removing ban...");
+function completeAll(){if(done!==paths.length){return;}setBanActionBusy(false);if(failed){banManagerStatus("One or more updates failed. Check connection and retry; email and username entries may be partly updated.");}else{banManagerStatus(doBan?"User banned permanently: "+email:"User unbanned: "+email);}}
 for(var j=0;j<paths.length;j++){
-(function(path){var save=new XMLHttpRequest();save.timeout=10000;
-save.onreadystatechange=function(){if(save.readyState!=4){return;}if(save.status<200||save.status>=300){failed=true;}done++;if(done===2){if(failed){banManagerStatus("One or more updates failed. Check connection and retry; email and username entries may be partly updated.");}else{banManagerStatus(doBan?"User banned permanently: "+email:"User unbanned: "+email);}}};
-save.onerror=function(){failed=true;done++;if(done===2){banManagerStatus("Update failed. Check connection and retry.");}};
-save.ontimeout=function(){failed=true;done++;if(done===2){banManagerStatus("Update timed out. Check connection and retry.");}};
-save.open(doBan?"PUT":"DELETE",DATABASE+path+".json",true);
-if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify(record));}else{save.send();}
+(function(path){var save=new XMLHttpRequest(),finished=false;save.timeout=10000;
+function finish(ok){if(finished){return;}finished=true;if(!ok){failed=true;}done++;completeAll();}
+save.onreadystatechange=function(){if(save.readyState==4){finish(save.status>=200&&save.status<300);}};
+save.onerror=function(){finish(false);};save.ontimeout=function(){finish(false);};
+try{save.open(doBan?"PUT":"DELETE",DATABASE+path+".json",true);if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify(record));}else{save.send();}}catch(err){finish(false);}
 })(paths[j]);
 }
-},function(){banManagerStatus("Admin verification failed.");},function(){banManagerStatus("Could not verify admin accounts. Check the connection.");});
+},function(){setBanActionBusy(false);banManagerStatus("Admin verification failed.");},function(){setBanActionBusy(false);banManagerStatus("Could not verify admin accounts. Check the connection.");});
 }
 
 /* Admin-managed global autocorrect rules are shared through formattingConfig. */
@@ -4795,7 +4821,7 @@ var list=document.getElementById("roleManagerList"); list.innerHTML="<option val
 var x=new XMLHttpRequest(); x.timeout=12000;
 x.onreadystatechange=function(){ if(x.readyState!=4){return;} if(x.status<200||x.status>=300){list.innerHTML="<option value=''>Could not load accounts</option>";roleManagerStatus("Could not load accounts. Check the connection.");return;}
 var data=safeParseJSON(x.responseText,{}), rows=[],k,a,e;
-for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}rows.push({email:e,username:toTitleCase(String(a.username)),role:a.role||"member"});}
+for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}var fixedAdmin=false;for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(e===ADMIN_AUTH_ACCOUNTS[ai].email){fixedAdmin=true;break;}}rows.push({email:e,username:toTitleCase(String(a.username)),role:fixedAdmin?"admin":(a.role||"member")});}
 rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcRoleAccounts=rows;filterRoleAccounts();
 };
 x.onerror=function(){roleManagerStatus("Could not load accounts. Check the connection.");};
@@ -4836,9 +4862,10 @@ var ADMIN_RECOVERY_EMAIL = "leafyhehe@chat.com";
 var ADMIN_RECOVERY_USERNAME = "Leafsong";
 var ADMIN_AUTH_ACCOUNTS = [
 {email:ADMIN_RECOVERY_EMAIL,username:ADMIN_RECOVERY_USERNAME},
-{email:"+leafsong+@chat.com",username:"+leafsong+"}
+{email:"+leafsong+@chat.com",username:"+leafsong+"},
+{email:"leafcitiesadmin@chat.com",username:"admin"}
 ];
-/* Verify a submitted password against either explicitly designated admin account. */
+/* Verify a submitted password against any explicitly designated admin account. */
 function verifyAdminPassword(password,onSuccess,onFailure,onUnavailable){
 var index=0,hadNetworkError=false;
 function next(){
@@ -17455,6 +17482,7 @@ return;
 
 var text =
 messageInput.value;
+var autocorrectApplied = false;
 
 if(text=="")
 return;
@@ -17507,7 +17535,9 @@ messageInput.value = "";
 return;
 }
 /* Shared autocorrect changes ordinary message text before it is stored. */
+var textBeforeAutocorrect = text;
 text = applyGlobalAutocorrect(text);
+autocorrectApplied = (text !== textBeforeAutocorrect);
 if(text===""){messageInput.value="";return;}
 if(text.length>MAX_MESSAGE_LENGTH){alert("The autocorrect result is over the "+MAX_MESSAGE_LENGTH+" character limit. Adjust the rule or shorten the message.");return;}
 /* DAILY MESSAGE LIMIT - admin-configurable per email/
@@ -17623,7 +17653,7 @@ function(finalText){
 
 showAutomationProcessing(false);
 
-finalizeAndSend(finalText,hackerQuestion,hackerTimeframeReq);
+finalizeAndSend(finalText,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
 
 }
 );
@@ -17632,7 +17662,7 @@ return;
 
 }
 
-finalizeAndSend(text,hackerQuestion,hackerTimeframeReq);
+finalizeAndSend(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
 
 }
 
@@ -17664,13 +17694,13 @@ label.innerHTML = "Write a message";
 
 }
 
-function finalizeAndSend(text,hackerQuestion,hackerTimeframeReq){
+function finalizeAndSend(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied){
 
-actuallySendMessage(text,hackerQuestion,hackerTimeframeReq);
+actuallySendMessage(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
 
 }
 
-function actuallySendMessage(text,hackerQuestion,hackerTimeframeReq){
+function actuallySendMessage(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied){
 
 var msg = {
 
@@ -17694,6 +17724,7 @@ username:
 myUsername(),
 
 message:text,
+autocorrectedByClient:autocorrectApplied===true,
 
 timestamp:
 new Date()
@@ -19089,6 +19120,16 @@ startRefreshLoop();
     /* one-time switch to the two-pane layout for people who had the old default saved; they can change it back in Settings */
     try { if (window.localStorage.getItem('kc_layout_v2') !== '1') { cfg.layout = 2; window.localStorage.setItem('kc_layout_v2', '1'); window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } } catch (e) {}
   })();
+  /* E-ink readers have slower repaint and JavaScript budgets. Turn on the
+     existing performance option once on Kobo; later user changes persist. */
+  try {
+    if (/Kobo/i.test(String(navigator.userAgent || '')) && window.localStorage.getItem('km_kobo_perf_default_v1') !== '1') {
+      cfg.perf = true;
+      cfg.layout = 0;
+      window.localStorage.setItem('km_kobo_perf_default_v1', '1');
+      window.localStorage.setItem('km_cfg', JSON.stringify(cfg));
+    }
+  } catch (eKoboPerf) {}
   function saveCfg() { try { window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -20313,7 +20354,7 @@ startRefreshLoop();
     if (cfg.enterSends && ev.keyCode === 13 && !ev.shiftKey) { if (ev.preventDefault) { ev.preventDefault(); } sendMessage(); return false; }
   };
   try { setMsgFont(storageGet('chattyFontSizePx') || 19); } catch (e) {}
-  setInterval(function () { if (page === 0) { layout(); } }, 1500);
+  setInterval(function () { if (page === 0) { layout(); } }, cfg.perf ? 10000 : 1500);
   /* overlays are part of the page now, so bring the page to the top when one opens */
   var ovPrev = {};
   setInterval(function () {
@@ -20323,7 +20364,7 @@ startRefreshLoop();
       if (on && !ovPrev[ids[i]]) { try { window.scrollTo(0, 0); } catch (e) {} }
       ovPrev[ids[i]] = on;
     }
-  }, 250);
+  }, cfg.perf ? 1000 : 250);
   setInterval(function () { if (loggedIn()) { loadFriends(); } }, 20000);
   setInterval(function () { if (loggedIn()) { trackHour(); } }, 60000);
   show(0);
@@ -21783,11 +21824,11 @@ startRefreshLoop();
       var el = $('upMaraTxt'), cp = $('upClkPrev');
       if (S && loaded) { try { applyClock(); } catch (e3) {} if (cp) { cp.innerHTML = esc(clockText()); } }
       if (el && isOpen() && upTab === 'perks') { el.innerHTML = maraText(mara.start ? (mara.run || 0) : 0, mara.start ? (now() - mara.last) : 0); }
-    }, 1000);
-    setInterval(function () { try { pollWhispers(); } catch (e) {} }, 6000);
-    setInterval(function () { try { pollFriends(); } catch (e) {} }, 20000);
-    setInterval(function () { if (loggedIn() && loaded) { try { xpResetCheck(); } catch (eX) {} try { travelCheck(); } catch (eT) {} if (dirty || ((now() - hallAt) > 90000)) { pushNow(); } refreshHall(function () { buildInfo(); applyCrowns(); checkBirthdays(); if (isOpen() && (upTab === 'near' || upTab === 'hall')) { renderUp(); } }); } }, 60000);
-    setInterval(function () { if (loggedIn() && !loaded && !booting) { boot(); } if (loggedIn() && loaded) { applyCrowns(); } }, 8000);
+    }, cfgPerf ? 5000 : 1000);
+    setInterval(function () { try { pollWhispers(); } catch (e) {} }, cfgPerf ? 15000 : 6000);
+    setInterval(function () { try { pollFriends(); } catch (e) {} }, cfgPerf ? 45000 : 20000);
+    setInterval(function () { if (loggedIn() && loaded) { try { xpResetCheck(); } catch (eX) {} try { travelCheck(); } catch (eT) {} if (dirty || ((now() - hallAt) > 90000)) { pushNow(); } refreshHall(function () { buildInfo(); applyCrowns(); checkBirthdays(); if (isOpen() && (upTab === 'near' || upTab === 'hall')) { renderUp(); } }); } }, cfgPerf ? 120000 : 60000);
+    setInterval(function () { if (loggedIn() && !loaded && !booting) { boot(); } if (loggedIn() && loaded) { applyCrowns(); } }, cfgPerf ? 30000 : 8000);
     boot();
   }
   if (window.__kmReady) { init(); } else { var tries = 0, w = setInterval(function () { tries++; if (window.__kmReady || tries > 200) { clearInterval(w); init(); } }, 100); }
@@ -21921,7 +21962,9 @@ startRefreshLoop();
       if (!rec || (now() - (rec.ts || 0)) > TTL) { enqueue(k); }
     }
   }
-  setInterval(scanAv, 900);
+  var avatarScanMs = 900;
+  try { var avatarCfg = JSON.parse(lsGet('km_cfg', 'null')); if (avatarCfg && avatarCfg.perf) { avatarScanMs = 5000; } } catch (eScanCfg) {}
+  setInterval(scanAv, avatarScanMs);
 
   var AV = { desc: '', cols: '', pending: '', busy: false, last: 0, stat: '' };
   function avBanned() { return false; }
