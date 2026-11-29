@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Kobo Messages Admin</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:10px 10px 70px;font-family:Arial,Helvetica,sans-serif;font-size:18px;background:#fff;color:#000}
+h1{font-size:24px;margin:4px 0 8px}h2{font-size:20px;margin:14px 0 6px;border-bottom:2px solid #000}
+.b{display:inline-block;min-height:44px;padding:8px 14px;margin:0 6px 8px 0;border:2px solid #000;border-radius:22px;background:#fff;color:#000;font-size:16px;font-weight:bold}
+.b.on{background:#000;color:#fff}
+.i{display:block;width:100%;min-height:44px;margin:0 0 8px;padding:6px 10px;border:2px solid #000;border-radius:10px;font-size:16px;background:#fff;color:#000;font-family:inherit}
+textarea.i{min-height:90px}
+.r{padding:10px 4px;border-bottom:1px solid #999}
+small,.s{font-size:13px;color:#444}
+.hb{border:2px dashed #000;border-radius:10px;padding:10px;margin:0 0 10px;font-size:16px;line-height:22px}#cf{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:#fff;z-index:50;padding:20px;overflow:auto}
+#st{position:fixed;left:0;right:0;bottom:0;padding:10px;background:#000;color:#fff;text-align:center;display:none;z-index:9}
+</style></head><body>
+<div id="gate"><h1>Admin</h1><input id="pw" class="i" type="password" placeholder="Admin passcode"><button class="b on" data-a="login">Enter</button><div id="ge" class="s"></div></div>
+<div id="app" style="display:none"><h1>Kobo Messages Admin</h1><div id="tabs"></div><div id="help"></div><div id="main"></div></div>
+<div id="cf"><h1>Are you sure?</h1><div id="cft"></div><div class="s" style="margin:12px 0">Type <b>ok</b> below to confirm.</div><input id="cfi" class="i" autocomplete="off" autocapitalize="off"><div id="cfe" style="color:#b00000;margin-bottom:8px"></div><button class="b on" data-a="cfok">Confirm</button><button class="b" data-a="cfno">Cancel</button></div>
+<div id="st"></div>
+<script>
+/* ====== CHANGE THIS PASSCODE ====== (only a speed bump: anyone who can read this file can see it) */
+var PASS="apple";
+var DB="https://chattymcchattyson-default-rtdb.firebaseio.com";
+var T=["Users","Bans","Words","Send","Chat","Recovery","Format"];
+var tab=0,users=[],sel={},q="",pg=0,PER=12,qt=null,bl=[],msgs=[];
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function clean(t){return String(t).replace(/[.#$\[\]]/g,"_")}
+function fb(m,p,b,cb,qs){var x=new XMLHttpRequest();x.timeout=15000;
+x.onreadystatechange=function(){if(x.readyState==4){var d=null;try{d=JSON.parse(x.responseText)}catch(e){}if(cb)cb(x.status,d)}};
+x.open(m,DB+p+".json?"+(qs?qs+"&":"")+"ts="+Date.now(),true);
+if(b!==undefined){x.setRequestHeader("Content-Type","application/json");x.send(JSON.stringify(b))}else x.send()}
+function mg(ps,cb){var r=[],n=ps.length,i;for(i=0;i<ps.length;i++){(function(i){fb("GET",ps[i],undefined,function(s,d){r[i]=d;n--;if(n==0)cb(r)})})(i)}}
+var stT=null;function S(m){var e=$("st");e.innerHTML=esc(m);e.style.display="block";clearTimeout(stT);stT=setTimeout(function(){e.style.display="none"},2800)}
+function ok(s){S(s>=200&&s<300?"Done":"Failed ("+s+")")}
+function M(h){$("main").innerHTML=h}
+function V(i){return $(i)?$(i).value:""}
+function hash(str){function f(s,h){for(var i=0;i<s.length;i++){h=h^s.charCodeAt(i);h=(h+(h<<1)+(h<<4)+(h<<7)+(h<<8)+(h<<24))>>>0}return h>>>0}
+return "ip_"+f(str,0x811c9dc5).toString(16)+f(str+"_salt2",0x01000193).toString(16)}
+function tm(t){return t?new Date(t).toLocaleString():"-"}
+function fixEmail(e){e=String(e).replace(/ /g,"").toLowerCase();return e.indexOf("@")<0?e+"@chat.com":e}
+function find(k){for(var i=0;i<users.length;i++)if(users[i].k==k)return users[i];return null}
+
+/* ---------- tabs ---------- */
+function drawTabs(){var h="",i;for(i=0;i<T.length;i++)h+='<button class="b'+(i==tab?' on':'')+'" data-a="tab" data-n="'+i+'">'+T[i]+'</button>';$("tabs").innerHTML=h}
+var HELP=[
+'<b>Users</b><br>Type in the box to search by name or email. <b>Select</b> adds a person to the group used by the Send tab (<b>Select all matches</b> adds everyone the search shows). <b>Manage</b> opens one person: ban them, message them, block games / HackerGPT / scream, flag as imposter, set a daily message limit, or reset their password. <b>Reload</b> refreshes the list. Use Prev / Next to change pages.',
+'<b>Bans</b><br>Fill in any of the boxes (email, username, device, network) and tap <b>Ban</b>. Every box you fill gets banned, and banning all four is hardest to get around. Easiest way: Users, Manage, Ban, which fills them in for you. Pick how long and how they see it (small banner, blank 404, redirect, or custom page). Active bans are listed below; <b>Unban</b> removes one. Banning asks you to type ok first.',
+'<b>Words</b><br>Each list shows 10 at a time (Prev / Next). Type a word and tap <b>Add</b> (commas add several); <b>Remove</b> deletes one. Everything saves instantly and people get it within a couple of minutes.<br><b>Banned words</b> get starred out. <b>Replace words</b> swaps a word for something else (type Hi, show How are you doing). It uses exact capitals, also matches inside longer words (Hi hits Hill), and changes old messages too. Leave Show instead empty to delete the word.',
+'<b>Send</b><br><b>Messages on/off:</b> Pause stops everyone from sending until the timer ends or you tap Resume. Pausing asks you to type ok first.<br><b>Red notice:</b> a dismissable alert inside the chat app. Send to selected goes to the people you picked in Users; Send to everyone goes to all (asks for ok). Clear everyone notices removes the old ones.<br><b>Post as Admin:</b> type a chat id (group for the main chat) and a message.',
+'<b>Chat</b><br>Type a chat id (group is the main chat) and tap <b>Load latest 20</b>. <b>Delete</b> removes a message (asks for ok). <b>Ban sender</b> opens the Bans tab with that person filled in.',
+'<b>Recovery</b><br>People who forgot their password send a request from the sign-in screen. <b>Approve</b> sets the new password they asked for; <b>Deny</b> rejects it. Only approve if you know it is really them.',
+'<b>Format</b><br>Controls what formatting people can put in messages. Tap a tag to switch it on or off; <b>Block all tags</b> turns them all off. <b>a</b> needs an https link, <b>span</b> and <b>font</b> only allow colours. Dangerous tags (script, style, img, iframe, forms) cannot be turned on from here. <b>Typed emoji codes</b> lets people type codes like &amp;#128512; to show emoji.'];
+function drawHelp(n){$("help").innerHTML='<button class="b" data-a="help">Help</button><div id="hp" class="hb" style="display:none">'+HELP[n]+'</div>'}
+var pend=null;
+function ask(m,fn){pend=fn;$("cft").innerHTML=esc(m);$("cfi").value="";$("cfe").innerHTML="";$("cf").style.display="block";try{window.scrollTo(0,0)}catch(e){}}
+function go(n){tab=n;drawTabs();drawHelp(n);[vUsers,vBans,vWords,vSend,vChat,vRec,vFmt][n]();try{window.scrollTo(0,0)}catch(e){}}
+
+/* ---------- users ---------- */
+function loadUsers(cb){S("Loading users...");fb("GET","/users",undefined,function(s,d){users=[];if(d){for(var k in d){if(d.hasOwnProperty(k)&&d[k]&&d[k].email){var u=d[k];users.push({k:k,email:u.email,name:u.username||"",dev:u.deviceID||"",ip:u.ip||"",last:u.lastLogin||u.createdAt||0,pr:u.passHash?1:0})}}}
+users.sort(function(a,b){var x=a.name.toLowerCase(),y=b.name.toLowerCase();return x<y?-1:x>y?1:0});S(users.length+" users");if(cb)cb()})}
+function vUsers(){M('<input id="q" class="i" placeholder="Search name or email" value="'+esc(q)+'" autocomplete="off"><button class="b" data-a="ur">Reload</button><button class="b" data-a="sa">Select all matches</button><button class="b" data-a="sn">Clear selection</button><div class="s" id="sc"></div><div id="ul"></div>');
+$("q").onkeyup=function(){if(q!==this.value){q=this.value;pg=0;clearTimeout(qt);qt=setTimeout(lu,250)}};
+if(users.length)lu();else loadUsers(lu)}
+function matches(){var ql=q.toLowerCase(),o=[],i,u;for(i=0;i<users.length;i++){u=users[i];if(!ql||u.name.toLowerCase().indexOf(ql)>=0||u.email.toLowerCase().indexOf(ql)>=0)o.push(u)}return o}
+function nsel(){var n=0,k;for(k in sel)if(sel.hasOwnProperty(k))n++;return n}
+function lu(){if(!$("ul"))return;var m=matches(),pages=Math.max(1,Math.ceil(m.length/PER)),h="",i,u;if(pg>=pages)pg=pages-1;
+for(i=pg*PER;i<m.length&&i<(pg+1)*PER;i++){u=m[i];h+='<div class="r"><b>'+esc(u.name)+'</b><br><small>'+esc(u.email)+'<br>seen '+tm(u.last)+'</small><br><button class="b'+(sel[u.k]?' on':'')+'" data-a="ts" data-k="'+esc(u.k)+'">'+(sel[u.k]?'Selected':'Select')+'</button><button class="b" data-a="uo" data-k="'+esc(u.k)+'">Manage</button></div>'}
+if(!m.length)h='<div class="s">No matches.</div>';
+h+='<div style="margin-top:10px"><button class="b" data-a="pp">Prev</button><button class="b" data-a="pn">Next</button> <span class="s">page '+(pg+1)+'/'+pages+' ('+m.length+')</span></div>';
+$("ul").innerHTML=h;$("sc").innerHTML=nsel()+" selected (used by the Send tab)"}
+function vDet(k){var u=find(k);if(!u)return;M('<div id="dt">Loading...</div>');
+mg(["/featureBans/"+u.dev,"/imposterFlags/"+k,"/messageRateLimitsConfig/"+k],function(r){var f=r[0]||{},im=r[1],lm=r[2]||{},h,a=['games','hackergpt','scream'],i;
+h='<button class="b" data-a="ub2">Back</button><h2>'+esc(u.name)+'</h2><div class="s">'+esc(u.email)+'<br>device: '+esc(u.dev)+'<br>network: '+esc(u.ip)+'</div>';
+h+='<div style="margin-top:8px"><button class="b on" data-a="bn" data-k="'+esc(k)+'">Ban...</button><button class="b" data-a="ms" data-k="'+esc(k)+'">Send message</button></div>';
+h+='<h2>Feature bans (by device)</h2>';
+for(i=0;i<3;i++)h+='<button class="b'+(f[a[i]]?' on':'')+'" data-a="ft" data-k="'+esc(k)+'" data-f="'+a[i]+'" data-v="'+(f[a[i]]?0:1)+'">'+a[i]+': '+(f[a[i]]?'BLOCKED':'allowed')+'</button>';
+h+='<h2>Imposter flag</h2><button class="b'+(im?' on':'')+'" data-a="im" data-k="'+esc(k)+'" data-v="'+(im?0:1)+'">'+(im?'Flagged - tap to clear':'Not flagged - tap to flag')+'</button>';
+h+='<h2>Daily message limit</h2><div class="s">'+(lm.maxPerDay?'Current: '+lm.maxPerDay+'/day':'No limit')+'</div><input id="lm" class="i" type="number" placeholder="Messages per day" value="'+esc(lm.maxPerDay||"")+'"><input id="lr" class="i" placeholder="Reason (optional)" value="'+esc(lm.reason||"")+'"><button class="b" data-a="lset" data-k="'+esc(k)+'">Set</button><button class="b" data-a="ldel" data-k="'+esc(k)+'">Remove</button>';
+h+='<h2>Reset password</h2><input id="pw2" class="i" placeholder="New password (3-20 chars)"><button class="b" data-a="rp" data-k="'+esc(k)+'">Set password</button>';
+M(h)})}
+
+/* ---------- bans ---------- */
+function vBans(){M('<h2>Ban someone</h2><div class="s">Fill any of these. Each filled box gets banned. Tip: use Users, Manage, Ban to pre-fill.</div>'+
+'<input id="be" class="i" placeholder="Email (before @chat.com is fine)"><input id="bu" class="i" placeholder="Username"><input id="bd" class="i" placeholder="Device ID"><input id="bi" class="i" placeholder="Network ID (ip_...)">'+
+'<input id="br" class="i" placeholder="Reason shown to them"><select id="bt" class="i"><option value="3600000">1 hour</option><option value="86400000">1 day</option><option value="604800000">1 week</option><option value="2592000000">30 days</option><option value="0" selected>Permanent</option></select>'+
+'<select id="bs" class="i"><option value="banner">Small red banner</option><option value="blank404">Blank 404 page</option><option value="redirect">Redirect to URL</option><option value="customHtml">Custom HTML page</option></select>'+
+'<input id="bl" class="i" placeholder="Redirect URL (redirect style)"><textarea id="bh" class="i" placeholder="Custom HTML (customHtml style)"></textarea><button class="b on" data-a="dob">Ban</button>'+
+'<h2>Active bans</h2><button class="b" data-a="bref">Reload list</button><div id="bls">Loading...</div>');loadBans()}
+var BP=[["bannedEmails","email"],["bannedUsernames","username"],["bannedDevices","device"],["bannedIPs","network"]];
+function loadBans(){mg(["/bannedEmails","/bannedUsernames","/bannedDevices","/bannedIPs"],function(r){bl=[];var i,k,d,now=Date.now();
+for(i=0;i<4;i++){d=r[i];if(d)for(k in d){if(d.hasOwnProperty(k)&&d[k]){bl.push({p:"/"+BP[i][0]+"/"+k,t:BP[i][1],k:k,i:d[k],exp:(d[k].until!==0&&d[k].until<now)})}}}
+var h="",j;for(j=0;j<bl.length&&j<80;j++){h+='<div class="r"><b>'+bl[j].t+':</b> '+esc(bl[j].k)+'<br><small>'+(bl[j].i.until===0?'permanent':'until '+tm(bl[j].i.until))+(bl[j].exp?' (expired)':'')+' - '+esc(bl[j].i.reason||"")+' ['+esc(bl[j].i.style||"banner")+']</small><br><button class="b" data-a="ub" data-i="'+j+'">Unban</button></div>'}
+if($("bls"))$("bls").innerHTML=h||'<div class="s">No bans.</div>'})}
+function doBan(){var ms=parseInt(V("bt"),10),info={until:ms?Date.now()+ms:0,reason:V("br"),bannedAt:Date.now(),style:V("bs")},w=[],e=V("be"),u=V("bu"),d=V("bd"),ip=V("bi"),n,done=0,bad=0;
+if(info.style=="redirect")info.redirectUrl=V("bl");if(info.style=="customHtml")info.customHtml=V("bh");
+if(e)w.push(["/bannedEmails/"+clean(fixEmail(e))]);if(u)w.push(["/bannedUsernames/"+clean(u.toLowerCase())]);if(d)w.push(["/bannedDevices/"+d]);if(ip)w.push(["/bannedIPs/"+ip]);
+if(!w.length){S("Fill in at least one box");return}
+n=w.length;for(var i=0;i<w.length;i++){fb("PUT",w[i][0],info,function(s){if(s<200||s>=300)bad++;n--;if(n==0){S(bad?"Some bans failed":"Banned "+w.length+" item(s)");loadBans()}})}}
+function prefillBan(u){go(1);$("be").value=u.email;$("bu").value=u.name;$("bd").value=u.dev;$("bi").value=u.ip}
+
+/* ---------- words / limits ---------- */
+var mc={},wp={},fc={},rp2=0;
+var LISTS=[["bannedWords","Banned words (starred out)"],["bannedUsernameChars","Banned username parts"],["unlimitedChangeEmails","Exempt emails (e.g. bob@chat.com)"]];
+function dec(s){return String(s||"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&")}
+function loadFc(cb){fb("GET","/formattingConfig",undefined,function(s,d){fc=d||{};if(!fc.allowedTags)fc.allowedTags={};if(!(fc.replacements instanceof Array))fc.replacements=[];cb()})}
+function vWords(){M("Loading...");fb("GET","/moderationConfig",undefined,function(s,d){mc=d||{};loadFc(drawWords)})}
+function pager(a,pn,act,k,n){return n>1?'<div><button class="b" data-a="'+act+'" data-k="'+k+'" data-d="-1">Prev</button><button class="b" data-a="'+act+'" data-k="'+k+'" data-d="1">Next</button> <span class="s">page '+(pn+1)+'/'+n+'</span></div>':""}
+function drawWords(){var h="",i,j,a,k,p,n;
+for(i=0;i<3;i++){k=LISTS[i][0];a=mc[k]||[];n=Math.max(1,Math.ceil(a.length/10));p=Math.min(wp[k]||0,n-1);wp[k]=p;
+h+='<h2>'+LISTS[i][1]+' ('+a.length+')</h2><input id="a_'+k+'" class="i" placeholder="Add one"><button class="b on" data-a="wadd" data-k="'+k+'">Add</button>';
+for(j=p*10;j<a.length&&j<p*10+10;j++)h+='<div class="r">'+esc(a[j])+' <button class="b" data-a="wdel" data-k="'+k+'" data-i="'+j+'">Remove</button></div>';
+h+=pager(a,p,"wpg",k,n)}
+a=fc.replacements;n=Math.max(1,Math.ceil(a.length/10));rp2=Math.min(rp2,n-1);
+h+='<h2>Replace words ('+a.length+')</h2><input id="rf" class="i" placeholder="When it says (e.g. Hi)"><input id="rr" class="i" placeholder="Show instead (e.g. How are you doing)"><button class="b on" data-a="radd">Add replacement</button>';
+for(j=rp2*10;j<a.length&&j<rp2*10+10;j++)h+='<div class="r">'+esc(a[j].find)+' &rarr; '+esc(dec(a[j].replace))+' <button class="b" data-a="rdel" data-i="'+j+'">Remove</button></div>';
+h+=pager(a,rp2,"rpg","r",n);
+h+='<h2>Limits</h2><div class="s">Max lines per message</div><input id="w4" class="i" type="number" value="'+esc(mc.maxMessageLines||50)+'"><div class="s">Max username length</div><input id="w5" class="i" type="number" value="'+esc(mc.maxUsernameLength||25)+'"><button class="b on" data-a="wsave">Save limits</button>';
+M(h)}
+var TAGS=["b","i","u","s","em","strong","mark","small","big","sup","sub","code","center","h1","h2","h3","a","span","font"],BASIC=["b","i","u","s","em","strong","mark","small","sup","sub"];
+function vFmt(){M("Loading...");loadFc(drawFmt)}
+function drawFmt(){var t=fc.allowedTags,n=0,i,k,h;for(k in t)if(t.hasOwnProperty(k)&&t[k])n++;
+h='<div class="hb">Note: the Kobo chat file you sent switches tag support off in its new-interface code, so these tag settings do nothing until that block is removed (see the help text I sent you).</div><h2>HTML tags in messages: '+(n?'ON ('+n+' allowed)':'OFF')+'</h2><button class="b" data-a="tall0">Block all tags</button><button class="b" data-a="tbas">Allow basic set</button><div class="s" style="margin-bottom:8px">Tap a tag to switch it:</div>';
+for(i=0;i<TAGS.length;i++)h+='<button class="b'+(t[TAGS[i]]?' on':'')+'" data-a="tg" data-t="'+TAGS[i]+'">&lt;'+TAGS[i]+'&gt; '+(t[TAGS[i]]?'ON':'off')+'</button>';
+h+='<h2>Typed emoji codes: '+(fc.emojisEnabled===false?'OFF':'ON')+'</h2><button class="b" data-a="emo">Switch</button>';M(h)}
+function saveTags(){var o={},k,e=true;for(k in fc.allowedTags)if(fc.allowedTags[k]){o[k]=true;e=false}fc.allowedTags=o;
+var d=function(s){ok(s);drawFmt()};if(e)fb("DELETE","/formattingConfig/allowedTags",undefined,d);else fb("PUT","/formattingConfig/allowedTags",o,d)}
+function lines(v){var a=v.split(/[\n,]+/),o=[],i,t;for(i=0;i<a.length;i++){t=a[i].replace(/^\s+|\s+$/g,"");if(t)o.push(t)}return o}
+function wsave(){var o={maxMessageLines:parseInt(V("w4"),10)||50,maxUsernameLength:parseInt(V("w5"),10)||25};mc.maxMessageLines=o.maxMessageLines;mc.maxUsernameLength=o.maxUsernameLength;fb("PATCH","/moderationConfig",o,ok)}
+
+/* ---------- send / pause ---------- */
+function vSend(){M('<h2>Messages on/off</h2><div id="ps" class="s">Loading...</div><input id="pr" class="i" placeholder="Reason shown to everyone"><input id="pm" class="i" type="number" placeholder="Minutes until back on (blank = until you resume)"><button class="b on" data-a="pause">Pause all messages</button><button class="b" data-a="resume">Resume</button>'+
+'<h2>Send a red notice</h2><div class="s">Shows as a dismissable alert inside the chat app. '+nsel()+' people selected in Users.</div><textarea id="am" class="i" placeholder="Notice text"></textarea><button class="b on" data-a="asel">Send to selected</button><button class="b" data-a="aall">Send to everyone</button><button class="b" data-a="aclr">Clear everyone notices</button>'+
+'<h2>Post in a chat as Admin</h2><input id="cc" class="i" value="group" placeholder="Chat id (group or chat_...)"><textarea id="cm" class="i" placeholder="Message"></textarea><button class="b on" data-a="cpost">Post</button>');
+fb("GET","/systemStatus/messagesPaused",undefined,function(s,d){if($("ps"))$("ps").innerHTML=(d&&d.paused&&(!d.resumeAt||d.resumeAt>Date.now()))?'<b>PAUSED</b> '+esc(d.reason||"")+(d.resumeAt?' until '+tm(d.resumeAt):''):'Messages are ON'})}
+function sendAlerts(keys,text){var n=keys.length,bad=0,i;if(!text){S("Type a notice first");return}if(!n){S("Nobody selected");return}
+for(i=0;i<keys.length;i++){fb("POST","/alerts/"+keys[i],{text:text,time:Date.now()},function(s){if(s<200||s>=300)bad++;n--;if(n==0)S(bad?bad+" failed":"Sent to "+keys.length)})}}
+
+/* ---------- chat moderation ---------- */
+function vChat(){M('<input id="mc" class="i" value="group" placeholder="Chat id"><button class="b on" data-a="mload">Load latest 20</button><div id="ml"></div>')}
+function mload(){var c=V("mc")||"group";S("Loading...");fb("GET","/messages/"+c,undefined,function(s,d){msgs=[];if(d)for(var k in d){if(d.hasOwnProperty(k)&&d[k]){d[k]._k=k;msgs.push(d[k])}}
+msgs.sort(function(a,b){return(b.time||0)-(a.time||0)});var h="",i;
+for(i=0;i<msgs.length;i++){h+='<div class="r"><b>'+esc(msgs[i].name)+'</b> <small>'+tm(msgs[i].time)+'</small><br>'+esc(String(msgs[i].text||"").substring(0,300))+'<br><button class="b" data-a="mdel" data-i="'+i+'">Delete</button><button class="b" data-a="mban" data-i="'+i+'">Ban sender</button></div>'}
+$("ml").innerHTML=h||'<div class="s">No messages.</div>';S("")},"orderBy=%22%24key%22&limitToLast=20")}
+
+/* ---------- recovery ---------- */
+function vRec(){M('Loading...');fb("GET","/recoveryRequests",undefined,function(s,d){var h='<button class="b" data-a="rref">Reload</button>',k,n=0;
+if(d)for(k in d){if(d.hasOwnProperty(k)&&d[k]){n++;h+='<div class="r"><b>'+esc(d[k].username)+'</b> <small>'+esc(d[k].email)+'<br>'+esc(d[k].status)+' '+tm(d[k].requestedAt)+'</small><br>'+(d[k].status=="pending"?'<button class="b on" data-a="rok" data-k="'+esc(k)+'">Approve</button><button class="b" data-a="rno" data-k="'+esc(k)+'">Deny</button>':'')+'</div>'}}
+if(!n)h+='<div class="s">No recovery requests.</div>';M(h)})}
+
+/* ---------- clicks ---------- */
+function A(el,k){return el.getAttribute("data-"+k)}
+document.addEventListener("click",function(e){var t=e.target,el=t,a,k,u,i;
+while(el&&el!==document&&!(el.getAttribute&&el.getAttribute("data-a")))el=el.parentNode;
+if(!el||el===document)return;a=A(el,"a");k=A(el,"k");i=parseInt(A(el,"i"),10);
+switch(a){
+case"login":if($("pw").value===PASS){try{localStorage.admok="1"}catch(x){}start()}else $("ge").innerHTML="Wrong passcode";break;
+case"tab":go(parseInt(A(el,"n"),10));break;
+case"ur":loadUsers(lu);break;
+case"ts":if(sel[k])delete sel[k];else sel[k]=1;lu();break;
+case"sa":var m=matches(),j;for(j=0;j<m.length;j++)sel[m[j].k]=1;lu();break;
+case"sn":sel={};lu();break;
+case"pp":if(pg>0){pg--;lu()}break;
+case"pn":pg++;lu();break;
+case"uo":vDet(k);break;
+case"ub2":vUsers();break;
+case"bn":prefillBan(find(k));break;
+case"ms":sel={};sel[k]=1;go(3);break;
+case"ft":u=find(k);var o={};o[A(el,"f")]=A(el,"v")=="1";fb("PATCH","/featureBans/"+u.dev,o,function(s){ok(s);vDet(k)});break;
+case"im":if(A(el,"v")=="1")fb("PUT","/imposterFlags/"+k,true,function(s){ok(s);vDet(k)});else fb("DELETE","/imposterFlags/"+k,undefined,function(s){ok(s);vDet(k)});break;
+case"lset":var n=parseInt(V("lm"),10);if(!n||n<1){S("Enter a number");break}fb("PUT","/messageRateLimitsConfig/"+k,{maxPerDay:n,reason:V("lr")},function(s){ok(s);vDet(k)});break;
+case"ldel":fb("DELETE","/messageRateLimitsConfig/"+k,undefined,function(s){ok(s);vDet(k)});break;
+case"rp":u=find(k);var p=V("pw2");if(p.length<3||p.length>20){S("3-20 characters");break}ask("Reset this person's password?",function(){fb("PATCH","/users/"+k,{passHash:hash("pw_"+clean(u.email.toLowerCase())+"_"+p)},ok)});break;
+case"dob":ask("Ban everything you filled in? Those people will be locked out of the chat.",doBan);break;
+case"cfok":var cv=$("cfi").value.replace(/^\s+|\s+$/g,"").toLowerCase();if(cv=="ok"){$("cf").style.display="none";var cf=pend;pend=null;if(cf)cf()}else $("cfe").innerHTML="Type ok (just those two letters) to confirm.";break;
+case"cfno":$("cf").style.display="none";pend=null;break;
+case"help":var hp=$("hp");hp.style.display=hp.style.display=="none"?"block":"none";break;
+case"bref":loadBans();break;
+case"ub":fb("DELETE",bl[i].p,undefined,function(s){ok(s);loadBans()});break;
+case"wsave":wsave();break;
+case"pause":var mn=parseInt(V("pm"),10),pr=V("pr");ask("Pause ALL messages for EVERYONE?",function(){fb("PUT","/systemStatus/messagesPaused",{paused:true,reason:pr,resumeAt:mn>0?Date.now()+mn*60000:null},function(s){ok(s);vSend()})});break;
+case"resume":fb("PUT","/systemStatus/messagesPaused",{paused:false},function(s){ok(s);vSend()});break;
+case"asel":var ks=[],q2;for(q2 in sel)if(sel.hasOwnProperty(q2))ks.push(q2);sendAlerts(ks,V("am"));break;
+case"aall":if(!V("am")){S("Type a notice first");break}var at=V("am");ask("Send this notice to EVERYONE?",function(){fb("POST","/alerts/everyone",{text:at,time:Date.now()},ok)});break;
+case"aclr":ask("Remove all everyone notices?",function(){fb("DELETE","/alerts/everyone",undefined,ok)});break;
+case"cpost":if(!V("cm")){S("Type a message");break}var txt=V("cm");fb("POST","/messages/"+(V("cc")||"group"),{name:"Admin",email:"admin@bot.chat",text:txt,message:txt,username:"Admin",time:Date.now(),timestamp:new Date().toISOString(),deviceID:"admin",tag:"",online:false},ok);break;
+case"mload":mload();break;
+case"mdel":var dp="/messages/"+(V("mc")||"group")+"/"+msgs[i]._k;ask("Delete this message?",function(){fb("DELETE",dp,undefined,function(s){ok(s);mload()})});break;
+case"mban":var mm=msgs[i];go(1);$("be").value=mm.email||"";$("bu").value=mm.username||mm.name||"";$("bd").value=mm.deviceID||"";break;
+case"wadd":var vs=lines(V("a_"+k)),w;if(!vs.length){S("Type something first");break}mc[k]=mc[k]||[];for(w=0;w<vs.length;w++)mc[k].push(k=="unlimitedChangeEmails"?fixEmail(vs[w]):vs[w]);var wo={};wo[k]=mc[k];fb("PATCH","/moderationConfig",wo,function(s){ok(s);drawWords()});break;
+case"wdel":mc[k].splice(i,1);var wd={};wd[k]=mc[k];fb("PATCH","/moderationConfig",wd,function(s){ok(s);drawWords()});break;
+case"wpg":wp[k]=Math.max(0,(wp[k]||0)+parseInt(A(el,"d"),10));drawWords();break;
+case"rpg":rp2=Math.max(0,rp2+parseInt(A(el,"d"),10));drawWords();break;
+case"radd":var rf=V("rf"),rr=V("rr");if(!rf){S("Type the word to replace first");break}fc.replacements.push({find:rf,replace:esc(rr),enabled:true});fb("PUT","/formattingConfig/replacements",fc.replacements,function(s){ok(s);drawWords()});break;
+case"rdel":fc.replacements.splice(i,1);fb("PUT","/formattingConfig/replacements",fc.replacements,function(s){ok(s);drawWords()});break;
+case"tg":var tt=A(el,"t");fc.allowedTags[tt]=!fc.allowedTags[tt];saveTags();break;
+case"tall0":fc.allowedTags={};saveTags();break;
+case"tbas":fc.allowedTags={};for(var bi=0;bi<BASIC.length;bi++)fc.allowedTags[BASIC[bi]]=true;saveTags();break;
+case"emo":fc.emojisEnabled=(fc.emojisEnabled===false);fb("PATCH","/formattingConfig",{emojisEnabled:fc.emojisEnabled},function(s){ok(s);drawFmt()});break;
+case"rref":vRec();break;
+case"rok":fb("GET","/recoveryRequests/"+k,undefined,function(s,d){if(!d)return;fb("PATCH","/users/"+k,{passHash:d.pendingPassHash},function(){fb("PATCH","/recoveryRequests/"+k,{status:"approved"},function(s2){ok(s2);vRec()})})});break;
+case"rno":fb("PATCH","/recoveryRequests/"+k,{status:"denied"},function(s){ok(s);vRec()});break}
+},false);
+function start(){$("gate").style.display="none";$("app").style.display="block";go(0)}
+try{if(localStorage.admok=="1")start()}catch(x){}
+</script></body></html>
