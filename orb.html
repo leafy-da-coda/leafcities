@@ -1,0 +1,1807 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbit Chat</title>
+<style>
+* { -webkit-box-sizing:border-box; box-sizing:border-box; }
+html, body { margin:0; padding:0; background:#eaf0fb; color:#20283a; }
+body { font-family:Arial,Helvetica,sans-serif; font-size:15px; line-height:1.4; -webkit-text-size-adjust:100%; }
+.hidden { display:none !important; }
+.wrap { max-width:760px; margin:0 auto; padding:10px; background:#f7f9ff; min-height:100vh; }
+button, input { font-family:Arial,Helvetica,sans-serif; font-size:15px; color:#20283a; }
+button { min-height:38px; padding:7px 11px; background:#fff; border:1px solid #cbd5e8; border-radius:9px; cursor:pointer; }
+button[disabled] { color:#8791a4; border-color:#dce2ed; background:#edf0f6; }
+button:focus, input:focus, textarea:focus, select:focus { outline:2px solid #6489e8; outline-offset:1px; }
+input { width:100%; min-height:40px; padding:8px 10px; background:#fff; border:1px solid #cbd5e8; border-radius:9px; }
+label { display:block; margin:10px 0 5px; font-weight:bold; color:#35415b; }
+.primary { background:#536fe0; color:#fff; border-color:#536fe0; font-weight:bold; }
+.primary[disabled] { background:#aab8ed; color:#fff; }
+.full { width:100%; margin-top:10px; }
+.link { width:100%; margin-top:7px; border:0; background:transparent; text-decoration:underline; }
+.brand { font-size:25px; font-weight:bold; letter-spacing:.2px; }
+.card { border:1px solid #dce4f3; border-top:3px solid #657ee5; border-radius:12px; padding:14px; margin:14px 0; background:#fff; box-shadow:0 2px 8px rgba(48,70,120,.06); }
+.card h1 { margin:10px 0 5px; font-size:23px; }
+.sub { margin:0 0 9px; color:#66718a; }
+.error { min-height:20px; margin:8px 0 0; font-weight:bold; color:#bd3c54; }
+.topbar { background:#293b72; color:#fff; border-bottom:3px solid #7d8fee; padding:11px 13px; margin:-10px -10px 13px; border-radius:0 0 13px 13px; }
+.topbar:after { content:""; display:block; clear:both; }
+.topbar .right { float:right; }
+.topbar .right button { min-height:34px; padding:5px 9px; font-size:13px; border-color:#8295dc; background:#40579a; color:#fff; }
+.topbar .brand { color:#fff; }
+.who { font-size:12px; color:#dce4ff; margin-top:1px; }
+#adminToggleWrap { margin:8px 0 0; }
+#adminToggle { min-height:34px; background:#fff; color:#344a91; border-color:#fff; }
+.label { font-size:11px; font-weight:bold; letter-spacing:.8px; text-transform:uppercase; margin:13px 0 6px; color:#66718a; }
+#onlinePanel { display:none; border:1px solid #d5def0; border-top:3px solid #536fe0; border-radius:11px; background:#fff; padding:11px; margin:8px 0 12px; box-shadow:0 2px 8px rgba(48,70,120,.06); }
+#onlinePanel h3 { margin:0 0 7px; color:#344b91; font-size:17px; }
+.online-user { padding:7px 8px; border-bottom:1px solid #edf0f7; font-size:13px; }
+.online-user:last-child { border-bottom:0; }
+.online-dot { display:inline-block; width:8px; height:8px; border-radius:8px; margin-right:7px; background:#22a06b; }
+.online-status { float:right; font-size:10px; font-weight:bold; color:#16845a; }
+.online-user.admin-online { background:#f5f1ff; border-radius:7px; }
+.online-user.admin-online .online-status { color:#8152bd; }
+#onlinePanel .online-close { float:right; min-height:29px; padding:3px 8px; font-size:12px; }
+#orbitLayout { display:table; width:100%; table-layout:fixed; border-spacing:9px 0; margin:0 -9px; }
+#orbitSidebar { display:table-cell; width:205px; vertical-align:top; padding:8px; background:#f0f3fc; border:1px solid #dce4f3; border-radius:10px; }
+#orbitMain { display:table-cell; vertical-align:top; min-width:0; }
+#orbitSidebar .label { margin:5px 0 4px; font-size:10px; }
+#orbitSidebar #onlineToggle { width:100%; min-height:32px; padding:5px 7px; font-size:12px; margin:0 0 5px; }
+#orbitSidebar #onlinePanel { padding:7px; margin:4px 0 7px; border-radius:7px; box-shadow:none; }
+#orbitSidebar #onlinePanel h3 { font-size:14px; margin:0 0 4px; }
+#orbitSidebar #onlinePanel .online-close { min-height:24px; padding:2px 6px; font-size:10px; }
+#orbitSidebar .online-user { padding:4px 5px; font-size:11px; }
+#orbitSidebar .online-status { font-size:9px; }
+#orbitSidebar #conversationList { padding:0; max-height:none; height:auto; overflow:visible; }
+#orbitSidebar #conversationList button { display:block; width:100%; min-width:0; max-width:none; text-align:left; margin:0 0 4px; padding:6px 7px; font-size:12px; }
+#orbitSidebar #newDmForm { padding:7px; border-radius:7px; }
+#orbitSidebar #newDmForm label { font-size:11px; }
+#orbitSidebar #newDmForm input { min-height:33px; padding:6px; font-size:12px; }
+#orbitSidebar #newDmForm .hint, #orbitSidebar > .hint { font-size:10px; margin:3px 0 5px; }
+#orbitSidebar #newDmForm button { min-height:31px; padding:5px; font-size:11px; }
+#orbitSidebar #dmError { font-size:11px; }
+#orbitMain .chat { margin-top:0; }
+@media screen and (max-width:620px) {
+  #orbitLayout { display:block; margin:0; width:auto; }
+  #orbitSidebar, #orbitMain { display:block; width:auto; }
+  #orbitSidebar { margin-bottom:9px; }
+  #orbitSidebar #conversationList { max-height:none; height:auto; overflow:visible; }
+  #orbitSidebar #conversationList button { display:inline-block; width:auto; max-width:100%; margin-right:3px; }
+  #orbitSidebar #newDmForm { max-width:none; }
+}
+.ct { display:block; font-weight:bold; }
+.cp { display:block; font-size:11px; margin-top:2px; opacity:.8; }
+table.row { width:100%; border-collapse:collapse; }
+table.row td { padding:0; vertical-align:middle; }
+table.row td.btn { width:1%; white-space:nowrap; padding-left:6px; }
+#newDmForm { border:1px solid #dce4f3; border-radius:10px; background:#fff; padding:10px; }
+.chat { border:1px solid #dce4f3; border-radius:12px; margin-top:12px; overflow:hidden; background:#fff; box-shadow:0 2px 9px rgba(48,70,120,.07); }
+.chat-head { padding:10px 12px; border-bottom:1px solid #e2e8f4; background:#edf1ff; }
+.chat-head h2 { margin:0; font-size:18px; color:#2d417f; }
+.chat-head p { margin:2px 0 0; font-size:12px; color:#66718a; }
+.messages { padding:10px; min-height:120px; background:#fbfcff; }
+.empty { text-align:center; padding:22px 8px; color:#75809a; }
+.message { display:table; max-width:78%; margin:0 auto 4px 0; padding:2px 4px; border:1px solid #e0e6f2; border-radius:11px 11px 11px 4px; background:#fff; }
+.message.own { margin:0 0 4px auto; max-width:78%; background:#edf2ff; border-color:#d5defb; border-radius:11px 11px 4px 11px; }
+.meta { font-size:9px; margin:0 0 1px; color:#78829a; }
+.message.own .meta { text-align:right; }
+.author { font-weight:bold; color:#344b91; }
+.admin-tag { font-size:9px; font-weight:bold; color:#fff; background:#8b5bc7; border:0; border-radius:8px; padding:2px 5px; }
+.bubble { border:0; border-radius:6px; padding:1px; font-size:12px; line-height:1.25; background:transparent; white-space:pre-wrap; word-wrap:break-word; overflow-wrap:break-word; }
+.message-link { color:#245fd6; text-decoration:underline; word-break:break-all; }
+ .message.own .bubble { background:transparent; }
+#messageInput { min-height:32px; height:32px; padding:5px 8px; font-size:13px; border-radius:7px; }
+#sendButton { min-height:32px; padding:5px 9px; font-size:12px; border-radius:7px; }
+#addPeopleToggle { min-height:27px; padding:3px 7px; margin-top:5px; font-size:11px; }
+#addPeopleForm { margin-top:6px; padding:6px; background:#fff; border:1px solid #dce4f3; border-radius:7px; }
+#addPeopleForm input { min-height:31px; padding:5px 7px; font-size:12px; }
+#addPeopleForm button { min-height:29px; padding:4px 7px; font-size:11px; margin-top:4px; }
+#addPeopleError { font-size:11px; margin:3px 0 0; }
+.composer { border-top:1px solid #e0e6f2; padding:6px 8px; background:#f0f3fc; }
+.hint { font-size:11px; margin:6px 0 0; color:#77819a; }
+.pagebar { padding:7px 9px; border-bottom:1px solid #e0e6f2; background:#f5f7ff; text-align:center; }
+.pagebar button { min-height:34px; margin:1px; padding:5px 10px; }
+.pageinfo { display:inline-block; min-width:85px; font-size:12px; font-weight:bold; color:#5a6683; }
+.reply-quote { border-left:3px solid #8a74d5; padding:5px 7px; margin:0 0 6px; font-size:11px; background:#f2efff; border-radius:0 6px 6px 0; }
+.message-actions { margin-top:2px; font-size:10px; }
+.message-actions button { min-height:25px; padding:3px 6px; font-size:10px; }
+.message-actions button { min-height:29px; padding:4px 8px; font-size:11px; margin:2px 4px 0 0; border-radius:7px; }
+.message-actions button:first-child { color:#405da9; }
+.message-actions button.report-action { color:#a52f49; border-color:#e6aab6; background:#fff2f5; font-weight:bold; }
+.message-actions button.danger { color:#b63e59; border-color:#efcbd3; background:#fff8fa; }
+#adminPanel, #settingsPanel { border:1px solid #dce4f3; border-top:3px solid #8b5bc7; border-radius:12px; background:#fff; padding:12px; margin:12px 0; box-shadow:0 2px 8px rgba(48,70,120,.05); }
+#adminPanel h3, #settingsPanel h3 { margin:0 0 7px; font-size:19px; color:#394f9a; }
+#adminPanel h4 { margin:12px 0 5px; padding-top:9px; border-top:1px solid #e5e9f2; font-size:14px; }
+.admin-section { border-top:1px solid #e5e9f2; margin-top:11px; padding-top:9px; }
+.admin-user { border:1px solid #e0e6f2; border-left:3px solid #6c83e4; border-radius:8px; background:#fbfcff; padding:8px; margin:6px 0; font-size:12px; }
+.admin-user button, .active-ban button, .group-chat-card button { min-height:32px; padding:5px 8px; font-size:12px; margin:4px 4px 0 0; }
+.active-ban, .reset-request, .group-chat-card { border:1px solid #e0e6f2; border-left:3px solid #d38a48; border-radius:8px; background:#fbfcff; padding:9px; margin:7px 0; font-size:12px; overflow-wrap:break-word; }
+.group-chat-card .group-members { margin:4px 0; color:#66718a; overflow-wrap:break-word; }
+.group-chat-card .group-preview { margin:4px 0; color:#77819a; font-style:italic; }
+.group-chat-card .group-title { font-size:14px; font-weight:bold; }
+.reset-request input { margin:5px 0; }
+.report-form { display:none; border:1px solid #e0e6f2; border-radius:8px; background:#f8f9ff; padding:8px; margin-top:6px; }
+.report-form textarea { display:block; width:100%; min-height:54px; padding:7px; border:1px solid #cbd5e8; border-radius:7px; font:14px Arial,Helvetica,sans-serif; }
+.report-form button { min-height:30px; padding:4px 8px; font-size:11px; margin:5px 4px 0 0; }
+.report-card { border:1px solid #e0e6f2; border-left:3px solid #d38a48; border-radius:8px; background:#fbfcff; padding:9px; margin:7px 0; font-size:12px; overflow-wrap:break-word; }
+.report-card .reported-message { margin:6px 0; padding:7px; border:2px solid #d38a48; border-radius:6px; background:#fff4e8; white-space:pre-wrap; word-wrap:break-word; }
+.report-context { margin:6px 0; padding:6px; border:1px solid #e5e9f2; border-radius:6px; background:#f7f8fc; }
+.report-context-title { font-weight:bold; color:#68738a; font-size:10px; margin:2px 0 5px; text-transform:uppercase; }
+.report-context-message { padding:4px 2px; border-bottom:1px solid #e8ebf2; white-space:pre-wrap; overflow-wrap:break-word; }
+.report-context-message:last-child { border-bottom:0; }
+.report-context-meta { color:#68738a; font-size:10px; margin-bottom:2px; }
+.report-card button { min-height:31px; padding:5px 8px; font-size:11px; margin:5px 4px 0 0; }
+#settingsPanel select { width:100%; min-height:40px; padding:7px; font-size:15px; border:1px solid #cbd5e8; border-radius:8px; background:#fff; }
+#replyNotice { padding:7px 9px; border:1px solid #d9dff1; border-radius:8px; margin:0 0 7px; font-size:12px; background:#f0efff; }
+@media screen and (max-width:480px) { .wrap { padding:8px; } .topbar { margin:-8px -8px 11px; padding:10px; } .topbar .right button { padding:5px 7px; } .message { margin-right:5%; } .message.own { margin-left:5%; } }
+
+#orbitPageJumps { position:fixed; right:7px; bottom:7px; z-index:2147483000; width:34px; }
+#orbitPageJumps button { display:block; width:34px; height:34px; min-height:34px; margin:3px 0; padding:0; border:1px solid #536fe0; border-radius:17px; background:#293b72; color:#fff; font-size:20px; font-weight:bold; line-height:30px; text-align:center; opacity:.96; }
+
+
+#orbitNotice { display:none; position:fixed; left:50%; bottom:16px; z-index:2147483001; width:88%; max-width:440px; margin-left:-44%; padding:10px 12px; border:1px solid #9ba9d1; border-radius:9px; background:#202d52; color:#fff; font-size:13px; box-shadow:0 3px 14px rgba(0,0,0,.22); }
+#orbitDialogShade { display:none; position:fixed; left:0; top:0; right:0; bottom:0; z-index:2147483002; background:rgba(15,22,42,.55); padding:12px; }
+#orbitDialog { max-width:420px; margin:12% auto 0; padding:13px; border:1px solid #cbd5e8; border-radius:11px; background:#fff; color:#273454; box-shadow:0 4px 18px rgba(0,0,0,.25); }
+#orbitDialogTitle { margin:0 0 7px; color:#344b91; font-size:16px; }
+#orbitDialogMessage { font-size:13px; line-height:1.4; white-space:pre-wrap; overflow-wrap:break-word; }
+#orbitDialogInput { display:block; box-sizing:border-box; width:100%; min-height:74px; margin-top:9px; padding:8px; border:1px solid #cbd5e8; border-radius:7px; font:13px Arial,Helvetica,sans-serif; }
+#orbitDialogButtons { margin-top:9px; text-align:right; }
+#orbitDialogButtons button { min-height:32px; padding:5px 10px; margin-left:5px; }
+#adminUserSearch { width:100%; box-sizing:border-box; min-height:36px; padding:7px; margin:5px 0; }
+#adminUserSearchButton { min-height:34px; padding:5px 10px; }
+/* Panel-only mode: keep the sign-in flow, show the panel after login, hide chat/settings. */
+#orbitLayout, #settingsPanel, #settingsToggle, #adminToggleWrap { display:none !important; }
+.autocorrect-settings { margin-top:10px; padding:9px; border:1px solid #e0e6f2; border-radius:8px; background:#f8f9ff; }
+.autocorrect-settings textarea { display:block; width:100%; min-height:66px; margin-top:5px; padding:7px; border:1px solid #cbd5e8; border-radius:7px; font:13px Arial,Helvetica,sans-serif; }
+
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p id="boot">Loading...</p>
+
+<div id="authView" class="hidden">
+  <div class="card">
+    <div class="brand">orbit.</div>
+    <h1 id="authTitle">Welcome back</h1>
+    <p id="authSubtitle" class="sub">Sign in to pick up the conversation.</p>
+
+    <form id="authForm" action="#" onsubmit="return false;">
+      <label for="username">Name</label>
+      <input id="username" name="username" type="text" autocomplete="username"
+             autocapitalize="off" autocorrect="off" maxlength="50"
+             placeholder="Your name">
+
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password"
+             autocomplete="current-password" maxlength="128"
+             placeholder="At least 8 characters">
+
+      <button id="authSubmit" class="primary full" type="submit">Sign in</button>
+    </form>
+
+    <p id="authError" class="error"></p>
+
+    <button id="authSwitch" class="link" type="button">New here? Create an account</button>
+    <button id="forgotToggle" class="link" type="button">Forgot your password?</button>
+    <div id="forgotPanel" class="hidden">
+      <p>Send a password-reset request to the administrator. They will need to give you a temporary password separately.</p>
+      <form id="forgotForm" action="#" onsubmit="return false;">
+        <label for="forgotUsername">Your account name</label>
+        <input id="forgotUsername" type="text" maxlength="50" autocapitalize="off" autocorrect="off" placeholder="Your username">
+        <button id="forgotSubmit" class="primary full" type="submit">Send reset request</button>
+      </form>
+      <p id="forgotError" class="error"></p>
+    </div>
+  </div>
+</div>
+
+<div id="appView" class="hidden">
+  <div class="topbar">
+    <div class="right"><button id="settingsToggle" type="button">Settings</button> <button id="logoutButton" type="button">Log out</button></div>
+    <div class="brand">orbit.</div>
+    <div class="who"><span id="currentUsername">User</span> (<span id="currentRole">Member</span>)</div>
+    <p id="adminToggleWrap" class="hidden"><button id="adminToggle" type="button">Admin panel</button></p>
+  </div>
+
+  <div id="settingsPanel" class="hidden">
+    <h3>Settings</h3>
+    <label for="messageRefreshSelect">Message refresh frequency</label>
+    <select id="messageRefreshSelect">
+      <option value="5">Every 5 seconds (fastest)</option>
+      <option value="10">Every 10 seconds</option>
+      <option value="15" selected>Every 15 seconds (default)</option>
+      <option value="30">Every 30 seconds</option>
+      <option value="60">Every 60 seconds</option>
+      <option value="120">Every 2 minutes (least data)</option>
+    </select>
+    <button id="settingsSave" class="primary full" type="button">Save settings</button>
+    <div class="autocorrect-settings">
+      <label><input id="autocorrectEnabled" type="checkbox" checked style="width:auto;min-height:0;margin-right:6px"> Correct common typing mistakes when I send</label>
+      <p class="hint">Works offline on Kobo using a small rule list. Review the corrected message before sending if needed.</p>
+      <label for="autocorrectRules">Personal corrections (one per line: wrong=right)</label>
+      <textarea id="autocorrectRules" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="teh=the&#10;mytypo=my correction"></textarea>
+      <button id="autocorrectSave" type="button">Save correction settings</button>
+      <p id="autocorrectStatus" class="hint">Settings are saved on this device.</p>
+    </div>
+    <p id="settingsStatus" class="hint">Settings are saved to your account.</p>
+  </div>
+
+  <div id="adminPanel" class="hidden">
+    <h3>Administrator panel</h3>
+    <p id="adminSummary">Loading...</p>
+    <div class="admin-section" id="adminGroupChatSection">
+      <h4>Group chat access</h4>
+      <p class="hint">Choose a private group chat to join. Your administrator account will become visible to its members once you join.</p>
+      <div id="adminGroupChats">Loading group chats...</div>
+    </div>
+    <div class="admin-section" id="adminReportsSection">
+      <h4>Message reports</h4>
+      <p class="hint">Review messages reported by members. Reports include a saved copy of the message for context.</p>
+      <div id="messageReports">Loading reports...</div>
+    </div>
+    <div class="admin-section">
+    <h4>Password reset requests</h4>
+    <p class="hint">Set a temporary password below, then give it to the user through a separate trusted channel.</p>
+    <div id="resetRequests">Loading requests...</div>
+    <h4>Users</h4>
+    <p class="hint">Ban uses the account and browser device ID. The optional IP block can also stop new accounts from the same public network, but may affect other people sharing school, home or mobile Wi-Fi.</p>
+    <label for="adminUserSearch">Find an account</label>
+    <input id="adminUserSearch" type="text" maxlength="50" placeholder="Search usernames..." autocapitalize="off" autocorrect="off">
+    <button id="adminUserSearchButton" type="button">Search users</button>
+    <p class="hint">Enter at least 2 characters. Search results are shown below.</p>
+    <div id="adminUsers"><p class="hint">Search for a user to manage their account.</p></div>
+    <h4>Active bans</h4>
+    <div id="activeBans">Loading bans...</div>
+    </div>
+    <button id="adminRefresh" class="primary full" type="button">Refresh admin panel</button>
+  </div>
+
+  <div id="orbitLayout">
+    <div id="orbitSidebar">
+      <div class="label">Conversations</div>
+      <div id="conversationList"></div>
+      <button id="onlineToggle" type="button">Who's online?</button>
+      <div id="onlinePanel">
+        <button id="onlineClose" class="online-close" type="button">Close</button>
+        <h3>People online</h3>
+        <div id="onlineUsers"><div class="hint">Loading...</div></div>
+        <p class="hint">Active recently.</p>
+      </div>
+      <p class="hint">Or send <b>/online</b>.</p>
+      <div class="label">New private chat</div>
+      <form id="newDmForm" action="#" onsubmit="return false;">
+        <label for="dmUsername">Usernames (comma-separated)</label>
+        <input id="dmUsername" type="text" maxlength="500" autocapitalize="off"
+               autocorrect="off" placeholder="alex, sam, taylor">
+        <p class="hint">Up to 19 other people.</p>
+        <button class="primary full" type="submit">Start chat</button>
+      </form>
+      <p id="dmError" class="error"></p>
+    </div>
+    <div id="orbitMain">
+  <div class="chat">
+    <div class="chat-head">
+      <h2 id="chatTitle">Main group</h2>
+      <p id="chatSubtitle">The shared group conversation</p>
+      <p id="connectionText">Connecting...</p>
+      <button id="addPeopleToggle" type="button" class="hidden">+ Add people</button>
+      <form id="addPeopleForm" class="hidden" action="#" onsubmit="return false;">
+        <label for="addPeopleInput">Add usernames (comma-separated)</label>
+        <input id="addPeopleInput" type="text" maxlength="500" autocapitalize="off" autocorrect="off" placeholder="alex, sam">
+        <button class="primary" type="submit">Add to chat</button>
+        <button id="addPeopleCancel" type="button">Cancel</button>
+        <p id="addPeopleError" class="error"></p>
+      </form>
+    </div>
+
+    <div class="pagebar">
+      <button id="newerPage" type="button" disabled>Newer</button>
+      <span id="pageInfo" class="pageinfo">Page 1 of 1</span>
+      <button id="olderPage" type="button" disabled>Older</button>
+    </div>
+    <div id="messages" class="messages"></div>
+
+    <div class="composer">
+      <div id="replyNotice" class="hidden"></div>
+      <form id="messageForm" action="#" onsubmit="return false;">
+        <table class="row"><tr>
+          <td><input id="messageInput" type="text" maxlength="2000"
+                     autocomplete="off" placeholder="Write a message..."></td>
+          <td class="btn"><button id="sendButton" class="primary" type="submit">Send</button></td>
+        </tr></table>
+      </form>
+      <div id="messageRefreshHint" class="hint">Messages refresh every 15 seconds. Be kind to one another.</div>
+    </div>
+  </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<div id="orbitNotice" role="status"></div>
+<div id="orbitDialogShade">
+  <div id="orbitDialog" role="dialog" aria-modal="true">
+    <h3 id="orbitDialogTitle">Orbit Chat</h3>
+    <div id="orbitDialogMessage"></div>
+    <textarea id="orbitDialogInput" style="display:none"></textarea>
+    <div id="orbitDialogButtons"></div>
+  </div>
+</div>
+<div id="orbitPageJumps" aria-label="Page navigation"><button id="jumpTop" type="button" title="Go to top">↑</button><button id="jumpBottom" type="button" title="Go to bottom">↓</button></div>
+
+<script>
+(function () {
+  var jumpTopButton = document.getElementById("jumpTop");
+  var jumpBottomButton = document.getElementById("jumpBottom");
+  if (jumpTopButton) {
+    jumpTopButton.addEventListener("click", function () { window.scrollTo(0, 0); }, false);
+  }
+  if (jumpBottomButton) {
+    jumpBottomButton.addEventListener("click", function () {
+      var doc = document.documentElement;
+      var body = document.body;
+      window.scrollTo(0, Math.max(body.scrollHeight, doc.scrollHeight));
+    }, false);
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function trim(s) {
+    return String(s == null ? "" : s).replace(/^\s+|\s+$/g, "");
+  }
+
+  function hasClass(node, name) {
+    return (" " + node.className + " ").indexOf(" " + name + " ") >= 0;
+  }
+
+  function addClass(node, name) {
+    if (!hasClass(node, name)) { node.className = trim(node.className + " " + name); }
+  }
+
+  function removeClass(node, name) {
+    node.className = trim((" " + node.className + " ").split(" " + name + " ").join(" "));
+  }
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) { node.className = className; }
+    if (text != null) { node.appendChild(document.createTextNode(text)); }
+    return node;
+  }
+
+  function clear(node) {
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+  }
+
+  // Only touch the DOM when the text really changes: fewer e-ink redraws.
+  function setText(node, text) {
+    if (node.textContent !== text) { node.textContent = text; }
+  }
+
+  var noticeTimer = null;
+  function showNotice(message) {
+    var box = $("orbitNotice");
+    if (!box) { return; }
+    setText(box, String(message || "Something went wrong."));
+    box.style.display = "block";
+    if (noticeTimer) { clearTimeout(noticeTimer); }
+    noticeTimer = setTimeout(function () { box.style.display = "none"; }, 4200);
+  }
+
+  function closeOrbitDialog() { $("orbitDialogShade").style.display = "none"; }
+  function openOrbitDialog(title, message, inputValue, inputPlaceholder, buttons) {
+    setText($("orbitDialogTitle"), title || "Orbit Chat");
+    setText($("orbitDialogMessage"), message || "");
+    var input = $("orbitDialogInput");
+    input.value = inputValue == null ? "" : String(inputValue);
+    input.placeholder = inputPlaceholder || "";
+    input.style.display = inputValue === null ? "none" : "block";
+    var holder = $("orbitDialogButtons");
+    clear(holder);
+    for (var i = 0; i < buttons.length; i++) {
+      (function (item) {
+        var button = el("button", item.primary ? "primary" : "", item.label);
+        button.type = "button";
+        button.addEventListener("click", function () {
+          if (item.action) { item.action(input.value); }
+          if (item.close !== false) { closeOrbitDialog(); }
+        }, false);
+        holder.appendChild(button);
+      })(buttons[i]);
+    }
+    $("orbitDialogShade").style.display = "block";
+  }
+  function askConfirm(message, callback) {
+    openOrbitDialog("Please confirm", message, null, "", [
+      { label: "Cancel" },
+      { label: "Continue", primary: true, action: function () { callback(true); } }
+    ]);
+  }
+  function askText(title, message, initialValue, callback) {
+    openOrbitDialog(title, message, initialValue, "Enter text...", [
+      { label: "Cancel" },
+      { label: "Save", primary: true, action: function (value) { callback(value); } }
+    ]);
+    $("orbitDialogInput").focus();
+  }
+
+  var authMode = "login";
+  var me = null;
+  var conversations = [];
+  var activeConversationId = "main";
+  var lastMessageId = 0;
+  var seen = {};
+  var msgSeq = 0;
+  var currentPage = 0;
+  var totalPages = 1;
+  var pageSignature = "";
+  var replyTarget = null;
+  var adminPanelOpen = false;
+  var pollBusy = false;
+  var pollMessagesTimer = null;
+  var pollConversationsTimer = null;
+  var presenceTimer = null;
+  var messageRefreshSeconds = 15;
+  var autocorrectEnabled = true;
+  var personalCorrections = {};
+  var conversationSignature = "";
+
+  var defaultCorrections = {
+    "teh":"the", "adn":"and", "taht":"that", "hte":"the",
+    "becuase":"because", "beacuse":"because", "recieve":"receive",
+    "seperate":"separate", "definately":"definitely", "occured":"occurred",
+    "thier":"their", "wierd":"weird", "untill":"until", "alot":"a lot",
+    "doesnt":"doesn't", "dont":"don't", "cant":"can't", "wont":"won't",
+    "isnt":"isn't", "wasnt":"wasn't", "im":"I'm"
+  };
+
+  function loadAutocorrectSettings() {
+    try {
+      var enabled = window.localStorage.getItem("orbit_autocorrect_enabled");
+      if (enabled === "0") { autocorrectEnabled = false; }
+      else if (enabled === "1") { autocorrectEnabled = true; }
+      var raw = window.localStorage.getItem("orbit_autocorrect_rules") || "";
+      parsePersonalCorrections(raw);
+    } catch (e) {}
+    $("autocorrectEnabled").checked = autocorrectEnabled;
+    var lines = [];
+    for (var key in personalCorrections) {
+      if (personalCorrections.hasOwnProperty(key)) { lines.push(key + "=" + personalCorrections[key]); }
+    }
+    $("autocorrectRules").value = lines.join("\n");
+  }
+
+  function parsePersonalCorrections(raw) {
+    personalCorrections = {};
+    var lines = String(raw || "").split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var at = lines[i].indexOf("=");
+      if (at < 1) { continue; }
+      var from = trim(lines[i].substring(0, at)).toLowerCase();
+      var to = trim(lines[i].substring(at + 1));
+      if (/^[a-z0-9']{2,30}$/.test(from) && to && to.length <= 60) { personalCorrections[from] = to; }
+    }
+  }
+
+  function saveAutocorrectSettings() {
+    autocorrectEnabled = !!$("autocorrectEnabled").checked;
+    var raw = $("autocorrectRules").value;
+    parsePersonalCorrections(raw);
+    try {
+      window.localStorage.setItem("orbit_autocorrect_enabled", autocorrectEnabled ? "1" : "0");
+      window.localStorage.setItem("orbit_autocorrect_rules", raw);
+      setText($("autocorrectStatus"), "Saved on this device.");
+    } catch (e) {
+      setText($("autocorrectStatus"), "Could not save locally; this browser may block site storage.");
+    }
+  }
+
+  function correctOutgoingText(text) {
+    if (!autocorrectEnabled) { return text; }
+    var corrections = {};
+    var key;
+    for (key in defaultCorrections) { if (defaultCorrections.hasOwnProperty(key)) corrections[key] = defaultCorrections[key]; }
+    for (key in personalCorrections) { if (personalCorrections.hasOwnProperty(key)) corrections[key] = personalCorrections[key]; }
+    return String(text).replace(/\b[a-zA-Z']+\b/g, function (word) {
+      var lower = word.toLowerCase();
+      if (!corrections[lower]) { return word; }
+      var replacement = corrections[lower];
+      if (word === word.toUpperCase()) { return replacement.toUpperCase(); }
+      if (word.charAt(0) === word.charAt(0).toUpperCase()) { return replacement.charAt(0).toUpperCase() + replacement.substring(1); }
+      return replacement;
+    });
+  }
+  var noteNode = null;
+  var orbitDeviceId = null;
+
+  function getDeviceId() {
+    if (orbitDeviceId) { return orbitDeviceId; }
+    var key = "orbit_chat_device_id_v1";
+    try {
+      var saved = window.localStorage.getItem(key);
+      if (saved && /^[a-f0-9]{32}$/i.test(saved)) {
+        orbitDeviceId = saved.toLowerCase();
+        return orbitDeviceId;
+      }
+    } catch (e) {}
+    // Cookie fallback for older Kobo browser profiles where localStorage may
+    // be unavailable. This is still a browser-profile ID, not hardware ID.
+    try {
+      var cookieParts = (document.cookie || "").split(";");
+      for (var c = 0; c < cookieParts.length; c++) {
+        var piece = trim(cookieParts[c]);
+        var equalsAt = piece.indexOf("=");
+        if (equalsAt >= 0 && piece.substring(0, equalsAt) === key) {
+          var cookieValue = piece.substring(equalsAt + 1);
+          if (/^[a-f0-9]{32}$/i.test(cookieValue)) {
+            orbitDeviceId = cookieValue.toLowerCase();
+            return orbitDeviceId;
+          }
+        }
+      }
+    } catch (e) {}
+    var generated = "";
+    for (var i = 0; i < 32; i++) {
+      generated += Math.floor(Math.random() * 16).toString(16);
+    }
+    orbitDeviceId = generated;
+    try { window.localStorage.setItem(key, orbitDeviceId); } catch (e) {}
+    try {
+      var secureCookie = window.location.protocol === "https:" ? "; Secure" : "";
+      var expiry = new Date(new Date().getTime() + 365 * 24 * 60 * 60 * 1000).toUTCString();
+      document.cookie = key + "=" + orbitDeviceId + "; path=/; expires=" + expiry + "; SameSite=Lax" + secureCookie;
+    } catch (e) {}
+    return orbitDeviceId;
+  }
+
+  /* ---------- network (XMLHttpRequest; no fetch/Promise on Kobo) ---------- */
+
+  function api(method, path, body, callback) {
+    var xhr = new XMLHttpRequest();
+    var finished = false;
+
+    if (method === "GET") {
+      path += (path.indexOf("?") >= 0 ? "&" : "?") + "_=" + new Date().getTime();
+    }
+
+    var timer = setTimeout(function () {
+      if (finished) { return; }
+      finished = true;
+      try { xhr.abort(); } catch (e) {}
+      var timeoutError = new Error("The request timed out. Check the connection.");
+      timeoutError.status = 0;
+      callback(timeoutError, null);
+    }, 20000);
+
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || finished) { return; }
+      finished = true;
+      clearTimeout(timer);
+
+      var data = {};
+      try { data = JSON.parse(xhr.responseText || "{}"); } catch (e) { data = {}; }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        callback(null, data);
+      } else {
+        var error = new Error(
+          data.error ||
+          (xhr.status === 0 ? "Cannot reach the server." : "Something went wrong.")
+        );
+        error.status = xhr.status;
+        callback(error, null);
+      }
+    };
+
+    xhr.open(method, path, true);
+    if (body) { xhr.setRequestHeader("Content-Type", "application/json"); }
+    try { xhr.setRequestHeader("X-Orbit-Device", getDeviceId()); } catch (e) {}
+    xhr.send(body ? JSON.stringify(body) : null);
+  }
+
+  /* ---------- views ---------- */
+
+  function hideBoot() { addClass($("boot"), "hidden"); }
+
+  function showAuth(mode, error) {
+    authMode = mode || "login";
+    hideBoot();
+
+    addClass($("appView"), "hidden");
+    removeClass($("authView"), "hidden");
+
+    setText($("authTitle"), authMode === "login" ? "Welcome back" : "Create your account");
+    setText($("authSubtitle"), authMode === "login"
+      ? "Sign in to pick up the conversation."
+      : "Choose a name and password to join the chat.");
+    setText($("authSubmit"), authMode === "login" ? "Sign in" : "Create account");
+    setText($("authSwitch"), authMode === "login"
+      ? "New here? Create an account"
+      : "Already have an account? Sign in");
+
+    $("password").setAttribute(
+      "autocomplete",
+      authMode === "login" ? "current-password" : "new-password"
+    );
+    $("authError").textContent = error || "";
+    addClass($("forgotPanel"), "hidden");
+    $("forgotError").textContent = "";
+    $("forgotUsername").value = $("username").value;
+  }
+
+  function showApp() {
+    hideBoot();
+    addClass($("authView"), "hidden");
+    removeClass($("appView"), "hidden");
+
+    setText($("currentUsername"), me.username);
+    setText($("currentRole"), me.role === "admin" ? "Administrator" : "Member");
+    removeClass($("adminPanel"), "hidden");
+    adminPanelOpen = true;
+    loadAdminPanel();
+  }
+
+  function setConnection(ok, label) {
+    setText($("connectionText"), (ok ? "Status: " : "Status: problem - ") + label);
+  }
+
+  function handleAuthLoss(error) {
+    if (error && error.status === 401) {
+      stopPolling();
+      me = null;
+      showAuth("login", "Please sign in again.");
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- conversations ---------- */
+
+  function timeLabel(timestamp) {
+    var d = new Date(timestamp);
+    if (isNaN(d.getTime())) { return ""; }
+    var h = d.getHours();
+    var m = d.getMinutes();
+    var suffix = h >= 12 ? "pm" : "am";
+    h = h % 12;
+    if (h === 0) { h = 12; }
+    return h + ":" + (m < 10 ? "0" : "") + m + " " + suffix;
+  }
+
+  function findConversation(id) {
+    for (var i = 0; i < conversations.length; i++) {
+      if (conversations[i].id === id) { return conversations[i]; }
+    }
+    return null;
+  }
+
+  function activeConversation() {
+    return findConversation(activeConversationId) || conversations[0] || null;
+  }
+
+  function conversationTitle(c) {
+    return c.type === "group" ? c.name : (c.member_names || c.other_username || "Private chat");
+  }
+
+  function conversationPreview(c) {
+    var text = trim(String(c.last_message || "").replace(/\s+/g, " "));
+    if (!text) {
+      return c.type === "group" ? "The main room" : "Private conversation";
+    }
+    return text.length > 34 ? text.substring(0, 34) + "..." : text;
+  }
+
+  function renderConversations(force) {
+    var parts = [activeConversationId];
+    conversations.forEach(function (c) {
+      parts.push([
+        c.id,
+        conversationTitle(c),
+        conversationPreview(c),
+        c.type === "direct" && c.is_online ? 1 : 0
+      ]);
+    });
+
+    var signature = JSON.stringify(parts);
+    if (!force && signature === conversationSignature) { return; }
+    conversationSignature = signature;
+
+    var list = $("conversationList");
+    clear(list);
+
+    conversations.forEach(function (c) {
+      var button = el(
+        "button",
+        "conversation-button" + (c.id === activeConversationId ? " active" : "")
+      );
+      button.type = "button";
+
+      var title = conversationTitle(c);
+      if (c.type === "group") {
+        title = "# " + title;
+      }
+
+      button.appendChild(el("span", "ct", title));
+      if (c.type === "direct") {
+        button.appendChild(el("span", "cp", c.is_online ? "● ONLINE" : "○ OFFLINE"));
+      }
+      button.appendChild(el("span", "cp", conversationPreview(c)));
+
+      button.addEventListener("click", function () {
+        selectConversation(c.id);
+      }, false);
+
+      list.appendChild(button);
+    });
+  }
+
+  function updateChatHeading() {
+    var c = activeConversation();
+    if (!c) { return; }
+
+    setText($("chatTitle"), conversationTitle(c));
+    setText($("chatSubtitle"), c.type === "group"
+      ? "The shared group conversation"
+      : "Private chat participants: " + (c.member_names || c.other_username || ""));
+    if (c.id && c.id !== "main" && c.type !== "group") {
+      removeClass($("addPeopleToggle"), "hidden");
+    } else {
+      addClass($("addPeopleToggle"), "hidden");
+      addClass($("addPeopleForm"), "hidden");
+    }
+  }
+
+  function loadConversations(callback) {
+    api("GET", "/api/conversations", null, function (error, data) {
+      if (error) {
+        if (handleAuthLoss(error)) { return; }
+        setConnection(false, error.message);
+        if (callback) { callback(error); }
+        return;
+      }
+
+      conversations = data.conversations || [];
+
+      if (!findConversation(activeConversationId)) {
+        activeConversationId = conversations.length ? conversations[0].id : "main";
+      }
+
+      renderConversations(false);
+      updateChatHeading();
+      if (callback) { callback(null); }
+    });
+  }
+
+  /* ---------- online users ---------- */
+
+  function renderOnlineUsers(users) {
+    var box = $("onlineUsers");
+    clear(box);
+    if (!users || !users.length) {
+      box.appendChild(el("div", "empty", "Nobody is online right now."));
+      return;
+    }
+    for (var i = 0; i < users.length; i++) {
+      var item = el("div", "online-user" + (String(users[i].username).toLowerCase() === "_leafsong_" ? " admin-online" : ""));
+      item.appendChild(el("span", "online-dot", ""));
+      item.appendChild(document.createTextNode(users[i].username));
+      if (String(users[i].username).toLowerCase() === "_leafsong_") {
+        item.appendChild(el("span", "online-status", "ONLINE"));
+      } else {
+        item.appendChild(el("span", "online-status", "ONLINE"));
+      }
+      box.appendChild(item);
+    }
+  }
+
+  function loadOnlineUsers() {
+    api("GET", "/api/online-users", null, function (error, data) {
+      if (error) {
+        if (!handleAuthLoss(error)) {
+          clear($("onlineUsers"));
+          $("onlineUsers").appendChild(el("div", "error", error.message));
+        }
+        return;
+      }
+      renderOnlineUsers(data.users || []);
+    });
+  }
+
+  function openOnlineMenu() {
+    $("onlinePanel").style.display = "block";
+    loadOnlineUsers();
+  }
+
+  function closeOnlineMenu() {
+    $("onlinePanel").style.display = "none";
+  }
+
+  $("onlineToggle").addEventListener("click", openOnlineMenu, false);
+  $("onlineClose").addEventListener("click", closeOnlineMenu, false);
+
+  /* ---------- messages ---------- */
+
+  function nearBottom() {
+    var doc = document.documentElement;
+    var body = document.body;
+    var height = Math.max(body.scrollHeight, doc.scrollHeight);
+    var top = window.pageYOffset || doc.scrollTop || body.scrollTop || 0;
+    var view = window.innerHeight || doc.clientHeight || 0;
+    return height - top - view < 120;
+  }
+
+  function scrollToBottom() {
+    var doc = document.documentElement;
+    window.scrollTo(0, Math.max(document.body.scrollHeight, doc.scrollHeight));
+  }
+
+  function showMessagesNote(title, detail) {
+    var box = $("messages");
+    clear(box);
+
+    noteNode = el("div", "empty");
+    noteNode.appendChild(el("strong", "", title));
+    if (detail) { noteNode.appendChild(el("div", "", detail)); }
+    box.appendChild(noteNode);
+  }
+
+  function mutateMessage(method, messageId, body, button, successText) {
+    if (button) { button.disabled = true; }
+    api(method, "/api/messages/" + encodeURIComponent(messageId), body || {}, function (error) {
+      if (button) { button.disabled = false; }
+      if (error) {
+        showNotice(error.message || "The message could not be changed. Please try again.");
+        return;
+      }
+      pageSignature = "";
+      pollBusy = false;
+      loadMessages(true, true);
+      if (successText) { setConnection(true, successText); }
+    });
+  }
+
+  /*
+   * Render message text as text nodes, turning only https:// URLs into links.
+   * No message content is interpreted as HTML. Trailing punctuation stays
+   * outside the clickable link. Kept ES5-compatible for the Kobo browser.
+   */
+  function appendMessageTextWithLinks(container, value) {
+    var text = String(value == null ? "" : value);
+    var pattern = /https:\/\/[^\s<>"']+/ig;
+    var match;
+    var lastIndex = 0;
+
+    while ((match = pattern.exec(text)) !== null) {
+      var rawUrl = match[0];
+      var url = rawUrl;
+      var trailing = "";
+
+      while (/[.,!?;:)\]}]$/.test(url)) {
+        trailing = url.charAt(url.length - 1) + trailing;
+        url = url.substring(0, url.length - 1);
+      }
+
+      if (match.index > lastIndex) {
+        container.appendChild(document.createTextNode(text.substring(lastIndex, match.index)));
+      }
+
+      if (url.length > 8) {
+        var link = document.createElement("a");
+        link.className = "message-link";
+        link.appendChild(document.createTextNode(url));
+        link.setAttribute("href", url);
+        link.setAttribute("target", "_blank");
+        link.setAttribute("rel", "noopener noreferrer");
+        container.appendChild(link);
+      } else {
+        container.appendChild(document.createTextNode(url));
+      }
+
+      if (trailing) {
+        container.appendChild(document.createTextNode(trailing));
+      }
+      lastIndex = match.index + rawUrl.length;
+    }
+
+    if (lastIndex < text.length) {
+      container.appendChild(document.createTextNode(text.substring(lastIndex)));
+    }
+  }
+
+  function renderMessage(message) {
+    var wrapper = el("div", "message" + (message.user_id === me.id ? " own" : ""));
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "author", message.username));
+
+    meta.appendChild(document.createTextNode(" " + timeLabel(message.created_at)));
+    wrapper.appendChild(meta);
+
+    if (message.reply_username) {
+      var quote = el("div", "reply-quote");
+      quote.appendChild(el("strong", "", "Replying to " + message.reply_username + ": "));
+      quote.appendChild(document.createTextNode(String(message.reply_content || "").substring(0, 180)));
+      wrapper.appendChild(quote);
+    }
+
+    var bubble = el("div", "bubble");
+    appendMessageTextWithLinks(bubble, message.content);
+    wrapper.appendChild(bubble);
+
+    var actions = el("div", "message-actions");
+    var replyButton = el("button", "", "Reply");
+    replyButton.type = "button";
+    replyButton.addEventListener("click", function () {
+      replyTarget = { id: Number(message.id), username: message.username,
+        content: String(message.content || "").substring(0, 180) };
+      setText($("replyNotice"), "Replying to " + replyTarget.username + ": " +
+        replyTarget.content + "  (Cancel reply)");
+      removeClass($("replyNotice"), "hidden");
+      $("messageInput").focus();
+    }, false);
+    actions.appendChild(replyButton);
+
+    if (me.role !== "admin" && message.user_id !== me.id) {
+      if (message.reported_by_me) {
+        var reportedButton = el("button", "", "Reported");
+        reportedButton.type = "button";
+        reportedButton.disabled = true;
+        actions.appendChild(reportedButton);
+      } else {
+        var reportButton = el("button", "report-action", "Report");
+        reportButton.type = "button";
+        reportButton.title = "Report this message to an administrator";
+        var reportForm = el("div", "report-form");
+        var reportReason = document.createElement("textarea");
+        reportReason.maxLength = 300;
+        reportReason.placeholder = "Why are you reporting this message? (optional)";
+        reportForm.appendChild(reportReason);
+        var submitReport = el("button", "primary", "Send report");
+        submitReport.type = "button";
+        var cancelReport = el("button", "", "Cancel");
+        cancelReport.type = "button";
+        submitReport.addEventListener("click", function () {
+          submitReport.disabled = true;
+          api("POST", "/api/messages/" + encodeURIComponent(message.id) + "/report",
+            { reason: trim(reportReason.value) }, function (reportError) {
+              submitReport.disabled = false;
+              if (reportError) {
+                showNotice(reportError.message);
+                return;
+              }
+              reportButton.textContent = "Reported";
+              reportButton.disabled = true;
+              reportForm.style.display = "none";
+            });
+        }, false);
+        cancelReport.addEventListener("click", function () {
+          reportForm.style.display = "none";
+          reportReason.value = "";
+        }, false);
+        reportForm.appendChild(submitReport);
+        reportForm.appendChild(cancelReport);
+        reportButton.addEventListener("click", function () {
+          reportForm.style.display = reportForm.style.display === "block" ? "none" : "block";
+        }, false);
+        actions.appendChild(reportButton);
+        actions.appendChild(reportForm);
+      }
+    }
+
+    if (message.user_id === me.id) {
+      var editButton = el("button", "", "Edit");
+      editButton.type = "button";
+      editButton.addEventListener("click", function () {
+        askText("Edit message", "Update your message (1–2000 characters):", String(message.content || ""), function (revised) {
+          revised = trim(revised);
+          if (!revised) { showNotice("A message cannot be empty."); return; }
+          if (revised.length > 2000) { showNotice("Messages must be 1–2000 characters."); return; }
+          if (revised === message.content) { return; }
+          mutateMessage("PUT", message.id, { content: revised }, editButton, "Message updated");
+        });
+      }, false);
+      actions.appendChild(editButton);
+
+      var ownDeleteButton = el("button", "", "Delete");
+      ownDeleteButton.type = "button";
+      ownDeleteButton.addEventListener("click", function () {
+        askConfirm("Delete your message? This cannot be undone.", function () {
+          mutateMessage("DELETE", message.id, {}, ownDeleteButton, "Message deleted");
+        });
+      }, false);
+      actions.appendChild(ownDeleteButton);
+    }
+
+    if (me.role === "admin" && message.user_id !== me.id) {
+      var deleteButton = el("button", "danger", "Delete");
+      deleteButton.type = "button";
+      deleteButton.addEventListener("click", function () {
+        askConfirm("Delete this message?", function () {
+          mutateMessage("DELETE", message.id, {}, deleteButton, "Message deleted");
+        });
+      }, false);
+      actions.appendChild(deleteButton);
+    }
+
+    wrapper.appendChild(actions);
+    $("messages").appendChild(wrapper);
+  }
+
+  function updatePageControls() {
+    setText($("pageInfo"), "Page " + (currentPage + 1) + " of " + totalPages);
+    $("newerPage").disabled = currentPage <= 0;
+    $("olderPage").disabled = currentPage >= totalPages - 1 || currentPage >= 4;
+  }
+
+  function loadMessages(initial, force) {
+    if (!me) { return; }
+    if (!initial && !force && pollBusy) { return; }
+    if (!initial && currentPage !== 0) { return; }
+
+    var seq = ++msgSeq;
+    var conversationId = activeConversationId;
+    var requestedPage = currentPage;
+    pollBusy = true;
+
+    api(
+      "GET",
+      "/api/messages?conversation=" + encodeURIComponent(conversationId) +
+        "&page=" + requestedPage,
+      null,
+      function (error, data) {
+        if (seq !== msgSeq) { return; }
+        pollBusy = false;
+
+        if (error) {
+          if (handleAuthLoss(error)) { return; }
+          setConnection(false, error.message);
+          if (initial) { showMessagesNote("Could not load messages", error.message); }
+          return;
+        }
+
+        var list = data.messages || [];
+        var signature = JSON.stringify(list);
+        totalPages = Math.max(1, Math.min(5, Number(data.total_pages) || 1));
+        if (currentPage >= totalPages) { currentPage = totalPages - 1; }
+        updatePageControls();
+
+        if (initial || force || signature !== pageSignature) {
+          var previousScrollY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+          var preserveScroll = !initial && !force && signature !== pageSignature;
+          pageSignature = signature;
+          clear($("messages"));
+          noteNode = null;
+          lastMessageId = 0;
+          if (!list.length) {
+            showMessagesNote("Say hello", "Start the conversation.");
+          } else {
+            for (var i = 0; i < list.length; i++) {
+              var numeric = Number(list[i].id) || 0;
+              if (numeric > lastMessageId) { lastMessageId = numeric; }
+              renderMessage(list[i]);
+            }
+          }
+          if (initial || force) {
+            scrollToBottom();
+          } else if (preserveScroll) {
+            /* Preserve the reading position when polling replaces the message DOM. */
+            window.scrollTo(0, previousScrollY);
+          }
+        }
+
+        setConnection(true, "connected");
+      }
+    );
+  }
+
+  function selectConversation(id) {
+    activeConversationId = id;
+    lastMessageId = 0;
+    seen = {};
+    currentPage = 0;
+    totalPages = 1;
+    pageSignature = "";
+    replyTarget = null;
+    addClass($("replyNotice"), "hidden");
+
+    renderConversations(true);
+    updateChatHeading();
+    showMessagesNote("Loading...", "");
+    loadMessages(true, true);
+  }
+
+  /* ---------- account settings ---------- */
+
+  function applyMessageRefresh(seconds) {
+    var allowed = [5, 10, 15, 30, 60, 120];
+    var value = parseInt(seconds, 10);
+    if (allowed.indexOf(value) < 0) { value = 15; }
+    messageRefreshSeconds = value;
+    $("messageRefreshSelect").value = String(value);
+    setText($("messageRefreshHint"), "Messages refresh every " +
+      (value === 120 ? "2 minutes" : value + " seconds") + ". Be kind to one another.");
+    if (pollMessagesTimer) {
+      clearInterval(pollMessagesTimer);
+      pollMessagesTimer = setInterval(function () {
+        loadMessages(false, false);
+      }, messageRefreshSeconds * 1000);
+    }
+  }
+
+  function loadSettings(callback) {
+    api("GET", "/api/settings", null, function (error, data) {
+      if (!error && data) {
+        applyMessageRefresh(data.message_refresh_seconds);
+      } else if (error && error.status === 401) {
+        handleAuthLoss(error);
+      }
+      if (callback) { callback(error || null); }
+    });
+  }
+
+  /* ---------- polling ---------- */
+
+  function stopPolling() {
+    clearInterval(pollMessagesTimer);
+    clearInterval(pollConversationsTimer);
+    clearInterval(presenceTimer);
+    pollMessagesTimer = null;
+    pollConversationsTimer = null;
+    presenceTimer = null;
+  }
+
+  function startPolling() {
+    stopPolling();
+
+    // Use the saved account setting; e-ink devices can choose a slower interval.
+    pollMessagesTimer = setInterval(function () {
+      loadMessages(false, false);
+    }, messageRefreshSeconds * 1000);
+    pollConversationsTimer = setInterval(function () { loadConversations(); }, 30000);
+    // Presence heartbeat: getUserFromRequest updates last_seen (throttled server-side).
+    presenceTimer = setInterval(function () {
+      api("GET", "/api/presence", null, function (error) {
+        if (error) { handleAuthLoss(error); }
+      });
+    }, 20000);
+
+    loadConversations(function () {
+      selectConversation(activeConversationId);
+    });
+  }
+
+  function afterLogin() {
+    api("GET", "/api/me", null, function (error, data) {
+      $("authSubmit").disabled = false;
+
+      if (error) {
+        $("authError").textContent = error.status === 401
+          ? "Signed in, but this browser did not keep the login cookie. Make sure cookies are allowed and try again."
+          : error.message;
+        return;
+      }
+
+      me = data.user;
+      $("password").value = "";
+      showApp();
+      loadSettings(function () { if (me) { startPolling(); } });
+    });
+  }
+
+  /* ---------- events ---------- */
+
+  $("authForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var username = trim($("username").value);
+    var password = $("password").value;
+
+    $("authError").textContent = "";
+
+    if (!username) {
+      $("authError").textContent = "Enter your name.";
+      return;
+    }
+
+    if (password.length < 8 || password.length > 128) {
+      $("authError").textContent = "Password must be between 8 and 128 characters.";
+      return;
+    }
+
+    var registeringAdmin =
+      authMode === "register" &&
+      username.toLowerCase() === "_leafsong_";
+
+    $("authSubmit").disabled = true;
+
+    api(
+      "POST",
+      authMode === "login" ? "/api/login" : "/api/register",
+      {
+        username: username,
+        password: password,
+        admin_key: registeringAdmin ? password : undefined
+      },
+      function (error) {
+        if (error) {
+          $("authSubmit").disabled = false;
+          $("authError").textContent = error.message;
+          return;
+        }
+
+        activeConversationId = "main";
+        afterLogin();
+      }
+    );
+  }, false);
+
+  $("forgotToggle").addEventListener("click", function () {
+    if (hasClass($("forgotPanel"), "hidden")) {
+      removeClass($("forgotPanel"), "hidden");
+      if (!$("forgotUsername").value) { $("forgotUsername").value = $("username").value; }
+    } else {
+      addClass($("forgotPanel"), "hidden");
+    }
+  }, false);
+
+  $("forgotForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = trim($("forgotUsername").value);
+    if (!name) { $("forgotError").textContent = "Enter your account name."; return; }
+    $("forgotSubmit").disabled = true;
+    api("POST", "/api/password-reset-requests", { username: name }, function (error) {
+      $("forgotSubmit").disabled = false;
+      if (error) { $("forgotError").textContent = error.message; return; }
+      $("forgotError").textContent = "Request submitted. If the account exists, the administrator can review it. Contact the administrator separately for the temporary password.";
+      $("forgotUsername").value = "";
+    });
+  }, false);
+
+  $("authSwitch").addEventListener("click", function () {
+    showAuth(authMode === "login" ? "register" : "login");
+  }, false);
+
+  $("addPeopleToggle").addEventListener("click", function () {
+    removeClass($("addPeopleForm"), "hidden");
+    $("addPeopleInput").focus();
+    $("addPeopleError").textContent = "";
+  }, false);
+
+  $("addPeopleCancel").addEventListener("click", function () {
+    addClass($("addPeopleForm"), "hidden");
+    $("addPeopleInput").value = "";
+    $("addPeopleError").textContent = "";
+  }, false);
+
+  $("addPeopleForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+    var current = activeConversation();
+    var raw = trim($("addPeopleInput").value);
+    $("addPeopleError").textContent = "";
+    if (!current || !current.id || current.id === "main" || current.type === "group") {
+      $("addPeopleError").textContent = "Open a private chat first.";
+      return;
+    }
+    if (!raw) {
+      $("addPeopleError").textContent = "Enter at least one username.";
+      return;
+    }
+    var names = raw.split(/[;,]+/);
+    for (var i = 0; i < names.length; i++) { names[i] = trim(names[i]); }
+    var submit = $("addPeopleForm").getElementsByTagName("button")[0];
+    submit.disabled = true;
+    api("POST", "/api/conversations/" + encodeURIComponent(current.id) + "/members", { usernames: names }, function (error, data) {
+      submit.disabled = false;
+      if (error) {
+        if (!handleAuthLoss(error)) { $("addPeopleError").textContent = error.message; }
+        return;
+      }
+      $("addPeopleInput").value = "";
+      addClass($("addPeopleForm"), "hidden");
+      loadConversations(function () {
+        updateChatHeading();
+        loadMessages(true, true);
+      });
+      setConnection(true, (data.added || 0) + " participant(s) added.");
+    });
+  }, false);
+
+  $("newDmForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var rawNames = trim($("dmUsername").value);
+    $("dmError").textContent = "";
+
+    if (!rawNames) {
+      $("dmError").textContent = "Enter at least one username.";
+      return;
+    }
+
+    var names = rawNames.split(/[;,]+/);
+    for (var nameIndex = 0; nameIndex < names.length; nameIndex++) {
+      names[nameIndex] = trim(names[nameIndex]);
+    }
+
+    api("POST", "/api/dm", { usernames: names }, function (error, data) {
+      if (error) {
+        if (!handleAuthLoss(error)) { $("dmError").textContent = error.message; }
+        return;
+      }
+
+      $("dmUsername").value = "";
+
+      loadConversations(function () {
+        selectConversation(data.conversation_id);
+      });
+    });
+  }, false);
+
+  $("messageForm").addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    var input = $("messageInput");
+    var content = trim(input.value);
+    if (!content) { return; }
+    var correctedContent = correctOutgoingText(content);
+    if (correctedContent !== content) {
+      input.value = correctedContent;
+      content = correctedContent;
+      showNotice("Common typo corrections applied. Check the text above before sending again.");
+      return;
+    }
+
+    if (content.toLowerCase() === "/online") {
+      input.value = "";
+      openOnlineMenu();
+      return;
+    }
+
+    var button = $("sendButton");
+    button.disabled = true;
+
+    api(
+      "POST",
+      "/api/messages",
+      { conversation_id: activeConversationId, content: content,
+        reply_to_id: replyTarget ? replyTarget.id : null },
+      function (error) {
+        button.disabled = false;
+
+        if (error) {
+          if (!handleAuthLoss(error)) { setConnection(false, error.message); }
+          return;
+        }
+
+        input.value = "";
+        replyTarget = null;
+        currentPage = 0;
+        pageSignature = "";
+        addClass($("replyNotice"), "hidden");
+        loadMessages(false, true);
+        loadConversations();
+        input.focus();
+      }
+    );
+  }, false);
+
+  $("newerPage").addEventListener("click", function () {
+    if (currentPage > 0) {
+      currentPage--;
+      pageSignature = "";
+      loadMessages(true, true);
+    }
+  }, false);
+
+  $("olderPage").addEventListener("click", function () {
+    if (currentPage < totalPages - 1 && currentPage < 4) {
+      currentPage++;
+      pageSignature = "";
+      loadMessages(true, true);
+    }
+  }, false);
+
+  $("replyNotice").addEventListener("click", function () {
+    replyTarget = null;
+    addClass($("replyNotice"), "hidden");
+  }, false);
+
+  function loadAdminGroupChats() {
+    if (!me) { return; }
+    api("GET", "/api/admin/group-chats", null, function (error, data) {
+      if (error) {
+        setText($("adminGroupChats"), error.message);
+        return;
+      }
+      clear($("adminGroupChats"));
+      var groups = data.conversations || [];
+      if (!groups.length) {
+        $("adminGroupChats").appendChild(el("p", "hint", "There are no private group chats available for you to join."));
+        return;
+      }
+      for (var g = 0; g < groups.length; g++) {
+        (function (group) {
+          var card = el("div", "group-chat-card");
+          card.appendChild(el("div", "group-title", "Private group chat #" + group.short_id));
+          card.appendChild(el("div", "group-members", "Participants (" + group.member_count + "): " + (group.member_names || "No participants listed")));
+          if (group.last_message) {
+            card.appendChild(el("div", "group-preview", "Latest: " + String(group.last_message).substring(0, 120)));
+          }
+          var joinButton = el("button", "primary", "Join group chat");
+          joinButton.type = "button";
+          joinButton.addEventListener("click", function () {
+            askConfirm("Join this private group chat? Other participants will be able to see your administrator account in the chat.", function () {
+              joinButton.disabled = true;
+              api("POST", "/api/admin/group-chats/" + encodeURIComponent(group.id) + "/join", {}, function (joinError) {
+                if (joinError) {
+                  joinButton.disabled = false;
+                  showNotice(joinError.message);
+                  return;
+                }
+                loadConversations(function () {
+                  selectConversation(group.id);
+                  loadAdminGroupChats();
+                });
+              });
+            });
+          }, false);
+          card.appendChild(joinButton);
+          $("adminGroupChats").appendChild(card);
+        })(groups[g]);
+      }
+    });
+  }
+
+  function loadAdminReports() {
+    if (!me) { return; }
+    api("GET", "/api/admin/reports", null, function (error, data) {
+      if (error) {
+        setText($("messageReports"), error.message);
+        return;
+      }
+      clear($("messageReports"));
+      var reports = data.reports || [];
+      if (!reports.length) {
+        $("messageReports").appendChild(el("p", "hint", "There are no pending message reports."));
+        return;
+      }
+      $("messageReports").appendChild(el("p", "hint", "Pending reports: " + reports.length));
+      for (var r = 0; r < reports.length; r++) {
+        (function (report) {
+          var card = el("div", "report-card");
+          card.appendChild(el("strong", "", "Report #" + report.id + " - Message by " + report.message_author_username));
+          card.appendChild(el("div", "", "Reported by " + report.reporter_username + " on " + new Date(report.created_at).toLocaleString()));
+          card.appendChild(el("div", "", "Conversation: " + String(report.conversation_id).substring(0, 12)));
+          if (report.context_before && report.context_before.length) {
+            var beforeBox = el("div", "report-context");
+            beforeBox.appendChild(el("div", "report-context-title", "Earlier messages"));
+            for (var cb = 0; cb < report.context_before.length; cb++) {
+              var beforeMessage = report.context_before[cb];
+              var beforeItem = el("div", "report-context-message");
+              beforeItem.appendChild(el("div", "report-context-meta", beforeMessage.username + " - " + new Date(beforeMessage.created_at).toLocaleString()));
+              beforeItem.appendChild(el("div", "", beforeMessage.content || "[Empty message]"));
+              beforeBox.appendChild(beforeItem);
+            }
+            card.appendChild(beforeBox);
+          }
+          card.appendChild(el("div", "report-context-title", "Reported message"));
+          card.appendChild(el("div", "reported-message", report.message_content || "[Message content unavailable]"));
+          if (report.context_after && report.context_after.length) {
+            var afterBox = el("div", "report-context");
+            afterBox.appendChild(el("div", "report-context-title", "Later messages"));
+            for (var ca = 0; ca < report.context_after.length; ca++) {
+              var afterMessage = report.context_after[ca];
+              var afterItem = el("div", "report-context-message");
+              afterItem.appendChild(el("div", "report-context-meta", afterMessage.username + " - " + new Date(afterMessage.created_at).toLocaleString()));
+              afterItem.appendChild(el("div", "", afterMessage.content || "[Empty message]"));
+              afterBox.appendChild(afterItem);
+            }
+            card.appendChild(afterBox);
+          }
+          card.appendChild(el("div", "", "Reason: " + (report.reason || "No reason supplied")));
+          var reviewedButton = el("button", "primary", "Mark reviewed");
+          reviewedButton.type = "button";
+          reviewedButton.addEventListener("click", function () {
+            reviewedButton.disabled = true;
+            api("POST", "/api/admin/reports/" + encodeURIComponent(report.id),
+              { status: "reviewed" }, function (reviewError) {
+                if (reviewError) {
+                  reviewedButton.disabled = false;
+                  showNotice(reviewError.message);
+                  return;
+                }
+                loadAdminReports();
+              });
+          }, false);
+          var dismissButton = el("button", "", "Dismiss report");
+          dismissButton.type = "button";
+          dismissButton.addEventListener("click", function () {
+            askConfirm("Dismiss this report without taking further action?", function () {
+              dismissButton.disabled = true;
+              api("POST", "/api/admin/reports/" + encodeURIComponent(report.id),
+                { status: "dismissed" }, function (dismissError) {
+                  if (dismissError) {
+                    dismissButton.disabled = false;
+                    showNotice(dismissError.message);
+                    return;
+                  }
+                  loadAdminReports();
+                });
+            });
+          }, false);
+          card.appendChild(reviewedButton);
+          card.appendChild(dismissButton);
+          $("messageReports").appendChild(card);
+        })(reports[r]);
+      }
+    });
+  }
+
+  function renderAdminUsers(users) {
+    clear($("adminUsers"));
+    if (!users.length) {
+      $("adminUsers").appendChild(el("p", "hint", "No matching accounts found."));
+      return;
+    }
+    for (var i = 0; i < users.length; i++) {
+      (function (account) {
+        var row = el("div", "admin-user");
+        row.appendChild(el("strong", "", account.username));
+        row.appendChild(document.createTextNode(" - " +
+          (account.role === "admin" ? "Administrator" : "Member") +
+          " - " + (account.message_count || 0) + " messages"));
+        if (account.role !== "admin" && account.id !== me.id) {
+          if (account.is_banned) {
+            row.appendChild(el("div", "", "This account is banned."));
+          } else {
+            var ipLabel = document.createElement("label");
+            var ipCheckbox = document.createElement("input");
+            ipCheckbox.type = "checkbox"; ipCheckbox.checked = true; ipCheckbox.style.width = "auto";
+            ipLabel.appendChild(ipCheckbox);
+            ipLabel.appendChild(document.createTextNode(" Also block known IPs"));
+            row.appendChild(ipLabel);
+            var reasonInput = document.createElement("input");
+            reasonInput.type = "text"; reasonInput.maxLength = 200; reasonInput.placeholder = "Ban reason (optional)";
+            row.appendChild(reasonInput);
+            var banButton = el("button", "", "Ban user");
+            banButton.type = "button";
+            banButton.addEventListener("click", function () {
+              var warning = "Ban " + account.username + "? This blocks the account and known browser device IDs.";
+              if (ipCheckbox.checked) warning += " It will also block known public IP addresses, which can affect other people on shared Wi-Fi.";
+              askConfirm(warning, function () {
+                banButton.disabled = true;
+                api("POST", "/api/admin/bans", { user_id: account.id, reason: trim(reasonInput.value), block_ip: !!ipCheckbox.checked }, function (banError) {
+                  if (banError) { banButton.disabled = false; showNotice(banError.message); return; }
+                  searchAdminUsers();
+                  loadAdminPanel();
+                });
+              });
+            }, false);
+            row.appendChild(banButton);
+          }
+          var unregisterButton = el("button", "danger", "Unregister account");
+          unregisterButton.type = "button";
+          unregisterButton.addEventListener("click", function () {
+            askConfirm("Permanently unregister " + account.username + "? Their account, login sessions, messages and memberships will be deleted. They will need to sign up again. This cannot be undone.", function () {
+              unregisterButton.disabled = true;
+              api("DELETE", "/api/admin/users/" + encodeURIComponent(account.id), {}, function (unregisterError) {
+                if (unregisterError) { unregisterButton.disabled = false; showNotice(unregisterError.message); return; }
+                showNotice(account.username + " has been unregistered.");
+                searchAdminUsers();
+                loadAdminPanel();
+              });
+            });
+          }, false);
+          row.appendChild(unregisterButton);
+        }
+        $("adminUsers").appendChild(row);
+      })(users[i]);
+    }
+  }
+
+  function searchAdminUsers() {
+    if (!me || me.role !== "admin") return;
+    var query = trim($("adminUserSearch").value);
+    if (query.length < 2) {
+      clear($("adminUsers"));
+      $("adminUsers").appendChild(el("p", "hint", "Enter at least 2 characters to search."));
+      return;
+    }
+    setText($("adminUsers"), "Searching...");
+    api("GET", "/api/admin/users?q=" + encodeURIComponent(query), null, function (error, data) {
+      if (error) { setText($("adminUsers"), error.message); return; }
+      setText($("adminSummary"), "Users: " + data.user_count +
+        " | Messages: " + data.message_count +
+        " | Retention: latest 100 messages per conversation");
+      renderAdminUsers(data.users || []);
+    });
+  }
+
+  function loadAdminPanel() {
+    if (!me) { return; }
+    loadAdminGroupChats();
+    loadAdminReports();
+    clear($("adminUsers"));
+    setText($("adminUsers"), "Search for a user to manage their account.");
+    searchAdminUsers();
+
+    api("GET", "/api/admin/password-reset-requests", null, function (error, data) {
+      if (error) {
+        setText($("resetRequests"), error.message);
+        return;
+      }
+      clear($("resetRequests"));
+      var requests = data.requests || [];
+      if (!requests.length) {
+        $("resetRequests").appendChild(el("p", "", "No pending reset requests."));
+        return;
+      }
+      for (var j = 0; j < requests.length; j++) {
+        (function (request) {
+          var card = el("div", "reset-request");
+          var heading = el("strong", "", request.username);
+          card.appendChild(heading);
+          card.appendChild(el("div", "", request.user_exists ? "Account found" : "No account with this name"));
+          card.appendChild(el("div", "", "Requested: " + new Date(request.created_at).toLocaleString()));
+          if (request.user_exists) {
+            var passwordInput = document.createElement("input");
+            passwordInput.type = "password";
+            passwordInput.maxLength = 128;
+            passwordInput.placeholder = "New temporary password (8-128 characters)";
+            card.appendChild(passwordInput);
+            var resetButton = el("button", "", "Set temporary password");
+            resetButton.type = "button";
+            resetButton.addEventListener("click", function () {
+              if (passwordInput.value.length < 8 || passwordInput.value.length > 128) {
+                showNotice("Use a password between 8 and 128 characters."); return;
+              }
+              askConfirm("Reset " + request.username + "'s password? Their existing sessions will be signed out.", function () {
+                resetButton.disabled = true;
+                api("POST", "/api/admin/password-reset-requests/" + request.id,
+                  { new_password: passwordInput.value }, function (resetError) {
+                    if (resetError) { resetButton.disabled = false; showNotice(resetError.message); return; }
+                    showNotice("Password reset. Give the temporary password to the user separately.");
+                    loadAdminPanel();
+                  });
+              });
+            }, false);
+            card.appendChild(resetButton);
+          }
+          var dismissButton = el("button", "", "Dismiss");
+          dismissButton.type = "button";
+          dismissButton.addEventListener("click", function () {
+            askConfirm("Dismiss this password-reset request?", function () {
+              api("DELETE", "/api/admin/password-reset-requests/" + request.id, {}, function (dismissError) {
+                if (dismissError) { showNotice(dismissError.message); return; }
+                loadAdminPanel();
+              });
+            });
+          }, false);
+          card.appendChild(dismissButton);
+          $("resetRequests").appendChild(card);
+        })(requests[j]);
+      }
+    });
+
+    api("GET", "/api/admin/bans", null, function (error, data) {
+      if (error) {
+        setText($("activeBans"), error.message);
+        return;
+      }
+      clear($("activeBans"));
+      var bans = data.bans || [];
+      if (!bans.length) {
+        $("activeBans").appendChild(el("p", "", "No active bans."));
+        return;
+      }
+      for (var k = 0; k < bans.length; k++) {
+        (function (ban) {
+          var box = el("div", "active-ban");
+          box.appendChild(el("strong", "", ban.username));
+          box.appendChild(el("div", "", ban.reason ? "Reason: " + ban.reason : "No reason supplied."));
+          box.appendChild(el("div", "", "Saved browser IDs: " + ban.device_count +
+            " | IP fingerprints: " + ban.ip_count +
+            " | IP blocking: " + (ban.block_ip ? "On" : "Off")));
+          var unbanButton = el("button", "", "Unban");
+          unbanButton.type = "button";
+          unbanButton.addEventListener("click", function () {
+            askConfirm("Remove the ban for " + ban.username + "?", function () {
+              api("DELETE", "/api/admin/bans/" + encodeURIComponent(ban.id), {}, function (unbanError) {
+                if (unbanError) { showNotice(unbanError.message); return; }
+                loadAdminPanel();
+              });
+            });
+          }, false);
+          box.appendChild(unbanButton);
+          $("activeBans").appendChild(box);
+        })(bans[k]);
+      }
+    });
+  }
+
+  $("adminToggle").addEventListener("click", function () {
+    adminPanelOpen = !adminPanelOpen;
+    if (adminPanelOpen) {
+      removeClass($("adminPanel"), "hidden");
+      loadAdminPanel();
+    } else {
+      addClass($("adminPanel"), "hidden");
+    }
+  }, false);
+
+  $("adminRefresh").addEventListener("click", loadAdminPanel, false);
+  $("adminUserSearchButton").addEventListener("click", searchAdminUsers, false);
+  $("autocorrectSave").addEventListener("click", saveAutocorrectSettings, false);
+  loadAutocorrectSettings();
+  $("adminUserSearch").addEventListener("keydown", function (event) {
+    event = event || window.event;
+    if (event.keyCode === 13) { if (event.preventDefault) event.preventDefault(); searchAdminUsers(); }
+  }, false);
+
+  $("settingsToggle").addEventListener("click", function () {
+    if (hasClass($("settingsPanel"), "hidden")) {
+      removeClass($("settingsPanel"), "hidden");
+      loadSettings(function (error) {
+        setText($("settingsStatus"), error
+          ? "Could not load settings: " + error.message
+          : "Choose how often messages refresh, then save.");
+      });
+    } else {
+      addClass($("settingsPanel"), "hidden");
+    }
+  }, false);
+
+  $("settingsSave").addEventListener("click", function () {
+    var value = parseInt($("messageRefreshSelect").value, 10);
+    $("settingsSave").disabled = true;
+    api("POST", "/api/settings", {
+      message_refresh_seconds: value
+    }, function (error, data) {
+      $("settingsSave").disabled = false;
+      if (error) {
+        setText($("settingsStatus"), "Could not save settings: " + error.message);
+        return;
+      }
+      applyMessageRefresh(data.message_refresh_seconds);
+      setText($("settingsStatus"), "Saved. Messages now refresh every " +
+        (messageRefreshSeconds === 120 ? "2 minutes" : messageRefreshSeconds + " seconds") + ".");
+    });
+  }, false);
+
+  $("logoutButton").addEventListener("click", function () {
+    stopPolling();
+
+    api("POST", "/api/logout", {}, function () {
+      me = null;
+      conversations = [];
+      conversationSignature = "";
+      clear($("conversationList"));
+      clear($("messages"));
+      clear($("adminUsers"));
+      addClass($("adminPanel"), "hidden");
+      addClass($("settingsPanel"), "hidden");
+      addClass($("adminToggleWrap"), "hidden");
+      adminPanelOpen = false;
+      $("password").value = "";
+      showAuth("login");
+    });
+  }, false);
+
+  /* ---------- start ---------- */
+
+  api("GET", "/api/me", null, function (error, data) {
+    if (error) {
+      showAuth("login", error.status === 401 ? "" : error.message);
+      return;
+    }
+
+    me = data.user;
+    showApp();
+    loadSettings(function () { if (me) { startPolling(); } });
+  });
+})();
+</script>
+</body>
+</html>
