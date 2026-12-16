@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Color E-Ink Pixel Studio</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: monospace, sans-serif;
+            background-color: #ffffff;
+            color: #000000;
+            margin: 0;
+            padding: 4px;
+            text-align: center;
+        }
+        .header-bar {
+            margin-bottom: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .toolbar {
+            margin-bottom: 4px;
+            padding: 4px;
+            border: 2px solid #000000;
+            background: #ffffff;
+        }
+        .row {
+            margin-bottom: 3px;
+        }
+        .row:last-child {
+            margin-bottom: 0;
+        }
+        input[type="text"], input[type="password"], select {
+            border: 2px solid #000000;
+            padding: 2px 4px;
+            font-family: monospace;
+            font-size: 12px;
+            background: #ffffff;
+            color: #000000;
+            border-radius: 0;
+        }
+        .btn {
+            padding: 3px 6px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            color: #000000;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+            text-transform: uppercase;
+            margin: 1px;
+            border-radius: 0;
+        }
+        .btn.active {
+            background: #000000;
+            color: #ffffff;
+        }
+        .palette-box {
+            margin-bottom: 4px;
+            padding: 4px;
+            border: 2px solid #000000;
+            background: #ffffff;
+        }
+        .swatch-btn {
+            display: inline-block;
+            padding: 4px 6px;
+            border: 2px solid #000000;
+            margin: 2px;
+            font-family: monospace;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 0;
+        }
+        .swatch-btn.active {
+            outline: 3px solid #000000;
+            outline-offset: 1px;
+            text-decoration: underline;
+        }
+        #picker-panel {
+            display: none;
+            margin-bottom: 4px;
+            padding: 6px;
+            border: 2px solid #000000;
+            background: #ffffff;
+            font-size: 12px;
+        }
+        .rgb-row {
+            margin: 3px 0;
+        }
+        .rgb-label {
+            display: inline-block;
+            width: 48px;
+            font-weight: bold;
+            text-align: left;
+        }
+        #picker-preview {
+            display: inline-block;
+            padding: 4px 10px;
+            border: 2px solid #000000;
+            font-weight: bold;
+            vertical-align: middle;
+            margin: 2px;
+        }
+        #canvas-wrap {
+            display: inline-block;
+            border: 3px solid #000000;
+            background: #ffffff;
+            line-height: 0;
+        }
+        canvas {
+            display: block;
+            cursor: crosshair;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-bar">
+        E-Ink Pixel Studio &mdash; <span id="msg-bar">Status: Guest</span>
+    </div>
+
+    <!-- Account, Save & Short Code Controls -->
+    <div class="toolbar">
+        <div class="row" id="auth-logged-out">
+            <input type="text" id="username" placeholder="User" style="width: 78px;">
+            <input type="password" id="password" placeholder="Pass" style="width: 78px;">
+            <button type="button" class="btn" id="btn-signup">Sign Up</button>
+            <button type="button" class="btn" id="btn-login">Log In</button>
+        </div>
+        <div class="row" id="auth-logged-in" style="display:none;">
+            <span id="user-label" style="font-weight:bold; font-size:12px;"></span>
+            <button type="button" class="btn" id="btn-logout">Log Out</button>
+        </div>
+        <div class="row">
+            <input type="text" id="art-title" placeholder="Title" style="width: 70px;">
+            <button type="button" class="btn" id="btn-save">Save</button>
+            <select id="saved-list" style="max-width: 85px;">
+                <option value="">-- Saved --</option>
+            </select>
+            <button type="button" class="btn" id="btn-load">Load</button>
+            <button type="button" class="btn" id="btn-clear">Clear</button>
+            <button type="button" class="btn" id="btn-export">PNG</button>
+        </div>
+        <div class="row">
+            <button type="button" class="btn" id="btn-density">Pixel: Small</button>
+            <button type="button" class="btn" id="btn-grid">Grid: On</button>
+            <button type="button" class="btn" id="btn-short-code">5-Digit Code</button>
+            <button type="button" class="btn" id="btn-web-link">Web URL</button>
+            <input type="text" id="share-url" placeholder="5-Digit or URL" style="width: 95px;">
+            <button type="button" class="btn" id="btn-load-code">Open</button>
+        </div>
+    </div>
+
+    <!-- High-Visibility Color E-Ink Palette -->
+    <div class="palette-box" id="palette"></div>
+
+    <!-- Collapsible Accurate 24-Bit RGB & Hex Color Picker -->
+    <div id="picker-panel">
+        <div class="rgb-row">
+            <span id="picker-preview">#000000</span>
+            <input type="text" id="hex-input" value="#000000" maxlength="7" style="width: 72px; text-transform: uppercase;">
+            <button type="button" class="btn" id="btn-set-hex">Set Hex</button>
+        </div>
+        <div class="rgb-row">
+            <span class="rgb-label">R:<span id="val-r">0</span></span>
+            <button type="button" class="btn" onclick="stepRGB('r', -16)">-16</button>
+            <button type="button" class="btn" onclick="stepRGB('r', -1)">-1</button>
+            <button type="button" class="btn" onclick="stepRGB('r', 1)">+1</button>
+            <button type="button" class="btn" onclick="stepRGB('r', 16)">+16</button>
+        </div>
+        <div class="rgb-row">
+            <span class="rgb-label">G:<span id="val-g">0</span></span>
+            <button type="button" class="btn" onclick="stepRGB('g', -16)">-16</button>
+            <button type="button" class="btn" onclick="stepRGB('g', -1)">-1</button>
+            <button type="button" class="btn" onclick="stepRGB('g', 1)">+1</button>
+            <button type="button" class="btn" onclick="stepRGB('g', 16)">+16</button>
+        </div>
+        <div class="rgb-row">
+            <span class="rgb-label">B:<span id="val-b">0</span></span>
+            <button type="button" class="btn" onclick="stepRGB('b', -16)">-16</button>
+            <button type="button" class="btn" onclick="stepRGB('b', -1)">-1</button>
+            <button type="button" class="btn" onclick="stepRGB('b', 1)">+1</button>
+            <button type="button" class="btn" onclick="stepRGB('b', 16)">+16</button>
+        </div>
+    </div>
+
+    <!-- Canvas -->
+    <div id="canvas-wrap">
+        <canvas id="paintCanvas" width="384" height="384"></canvas>
+    </div>
+
+    <script type="text/javascript">
+        (function() {
+            if (window.__einkPixelStudioLoaded) return;
+            window.__einkPixelStudioLoaded = true;
+
+            var CELL_PX = 8;
+            var densityModes = [
+                { name: "Small", cols: 48 },
+                { name: "Tiny",  cols: 64 },
+                { name: "Med",   cols: 32 }
+            ];
+            var densityIndex = 0;
+            var showGrid = true;
+
+            var gridCols = 48;
+            var gridRows = 48;
+
+            var currentColor = "#000000";
+            var currentColorIndex = 0;
+            var isFillMode = false;
+            var isEraser = false;
+            var isDrawing = false;
+            var drawnPixels = {};
+            var currentUser = null;
+
+            var SESSION_STORAGE_KEY = "eink_pixel_active_user";
+            var ACCOUNTS_STORAGE_KEY = "eink_pixel_users";
+            var SHORT_CODES_KEY = "eink_pixel_short_codes_v1";
+            var THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+            var rgbState = { r: 0, g: 0, b: 0 };
+            var B64_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
+            var SHORT_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Unambiguous uppercase/digits
+
+            var paletteItems = [
+                { hex: "#000000", label: "BLK", text: "#ffffff" },
+                { hex: "#555555", label: "DRK", text: "#ffffff" },
+                { hex: "#999999", label: "GRY", text: "#000000" },
+                { hex: "#ff0000", label: "RED", text: "#ffffff" },
+                { hex: "#880000", label: "MAR", text: "#ffffff" },
+                { hex: "#ff6600", label: "ORG", text: "#000000" },
+                { hex: "#ffdd00", label: "YEL", text: "#000000" },
+                { hex: "#663300", label: "BRN", text: "#ffffff" },
+                { hex: "#00bb00", label: "GRN", text: "#000000" },
+                { hex: "#005500", label: "DGN", text: "#ffffff" },
+                { hex: "#00cccc", label: "CYN", text: "#000000" },
+                { hex: "#0055ff", label: "BLU", text: "#ffffff" },
+                { hex: "#6600cc", label: "PUR", text: "#ffffff" },
+                { hex: "#ff00aa", label: "PNK", text: "#ffffff" }
+            ];
+
+            var canvas = document.getElementById("paintCanvas");
+            var ctx = canvas.getContext("2d");
+            var paletteEl = document.getElementById("palette");
+            var msgBar = document.getElementById("msg-bar");
+
+            paletteEl.innerHTML = "";
+
+            function setStatus(text) {
+                msgBar.innerHTML = text;
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;");
+            }
+
+            var swatchEls = [];
+            for (var i = 0; i < paletteItems.length; i++) {
+                (function(item, index) {
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = (index === 0) ? "swatch-btn active" : "swatch-btn";
+                    btn.style.backgroundColor = item.hex;
+                    btn.style.color = item.text;
+                    btn.innerHTML = item.label;
+
+                    btn.onclick = function() {
+                        currentColor = item.hex;
+                        currentColorIndex = index;
+                        isFillMode = false;
+                        isEraser = false;
+                        syncPickerFromHex(item.hex);
+                        setActiveButton(btn);
+                        setStatus("Color: " + item.label);
+                    };
+                    paletteEl.appendChild(btn);
+                    swatchEls.push(btn);
+                })(paletteItems[i], i);
+            }
+
+            var pickerToggleBtn = document.createElement("button");
+            pickerToggleBtn.type = "button";
+            pickerToggleBtn.className = "btn";
+            pickerToggleBtn.innerHTML = "PICKER";
+            pickerToggleBtn.onclick = function() {
+                var panel = document.getElementById("picker-panel");
+                var isOpen = panel.style.display === "block";
+                panel.style.display = isOpen ? "none" : "block";
+                initCanvasSize();
+            };
+            paletteEl.appendChild(pickerToggleBtn);
+
+            var eraserBtn = document.createElement("button");
+            eraserBtn.type = "button";
+            eraserBtn.className = "btn";
+            eraserBtn.innerHTML = "ERASER";
+            eraserBtn.onclick = function() {
+                isEraser = true;
+                isFillMode = false;
+                setActiveButton(eraserBtn);
+                setStatus("Tool: Eraser");
+            };
+            paletteEl.appendChild(eraserBtn);
+
+            var fillBtn = document.createElement("button");
+            fillBtn.type = "button";
+            fillBtn.className = "btn";
+            fillBtn.innerHTML = "FILL";
+            fillBtn.onclick = function() {
+                isFillMode = true;
+                isEraser = false;
+                setActiveButton(fillBtn);
+                setStatus("Tool: Fill");
+            };
+            paletteEl.appendChild(fillBtn);
+
+            function setActiveButton(activeEl) {
+                for (var i = 0; i < swatchEls.length; i++) {
+                    swatchEls[i].className = "swatch-btn";
+                }
+                eraserBtn.className = "btn";
+                fillBtn.className = "btn";
+
+                if (activeEl && activeEl.className.indexOf("swatch-btn") !== -1) {
+                    activeEl.className = "swatch-btn active";
+                } else if (activeEl) {
+                    activeEl.className = "btn active";
+                }
+            }
+
+            document.getElementById("btn-density").onclick = function() {
+                densityIndex = (densityIndex + 1) % densityModes.length;
+                this.innerHTML = "Pixel: " + densityModes[densityIndex].name;
+                initCanvasSize();
+                setStatus("Grid: " + gridCols + "x" + gridRows);
+            };
+
+            document.getElementById("btn-grid").onclick = function() {
+                showGrid = !showGrid;
+                this.innerHTML = showGrid ? "Grid: On" : "Grid: Off";
+                fullRedraw();
+            };
+
+            function toHexByte(n) {
+                var clamped = Math.max(0, Math.min(255, Math.round(n)));
+                var h = clamped.toString(16);
+                return h.length === 1 ? "0" + h : h;
+            }
+
+            function rgbToHex(r, g, b) {
+                return "#" + toHexByte(r) + toHexByte(g) + toHexByte(b);
+            }
+
+            function applyCustomRGB(r, g, b) {
+                rgbState.r = Math.max(0, Math.min(255, r));
+                rgbState.g = Math.max(0, Math.min(255, g));
+                rgbState.b = Math.max(0, Math.min(255, b));
+
+                var hex = rgbToHex(rgbState.r, rgbState.g, rgbState.b);
+                currentColor = hex;
+                currentColorIndex = -1;
+                isEraser = false;
+                isFillMode = false;
+
+                document.getElementById("val-r").innerHTML = rgbState.r;
+                document.getElementById("val-g").innerHTML = rgbState.g;
+                document.getElementById("val-b").innerHTML = rgbState.b;
+                document.getElementById("hex-input").value = hex.toUpperCase();
+
+                var preview = document.getElementById("picker-preview");
+                preview.style.backgroundColor = hex;
+                var brightness = (rgbState.r * 299 + rgbState.g * 587 + rgbState.b * 114) / 1000;
+                preview.style.color = brightness > 128 ? "#000000" : "#ffffff";
+                preview.innerHTML = hex.toUpperCase();
+
+                setActiveButton(null);
+                setStatus("Custom: " + hex.toUpperCase());
+            }
+
+            function syncPickerFromHex(hexStr) {
+                var clean = hexStr.replace("#", "");
+                if (clean.length === 3) {
+                    clean = clean.charAt(0) + clean.charAt(0) +
+                            clean.charAt(1) + clean.charAt(1) +
+                            clean.charAt(2) + clean.charAt(2);
+                }
+                if (!/^[0-9a-fA-F]{6}$/.test(clean)) return false;
+
+                var r = parseInt(clean.substring(0, 2), 16);
+                var g = parseInt(clean.substring(2, 4), 16);
+                var b = parseInt(clean.substring(4, 6), 16);
+                applyCustomRGB(r, g, b);
+                return true;
+            }
+
+            window.stepRGB = function(channel, delta) {
+                var r = rgbState.r + (channel === "r" ? delta : 0);
+                var g = rgbState.g + (channel === "g" ? delta : 0);
+                var b = rgbState.b + (channel === "b" ? delta : 0);
+                applyCustomRGB(r, g, b);
+            };
+
+            document.getElementById("btn-set-hex").onclick = function() {
+                var val = document.getElementById("hex-input").value.replace(/^\s+|\s+$/g, "");
+                if (!syncPickerFromHex(val)) {
+                    setStatus("Invalid Hex (use #RRGGBB)");
+                }
+            };
+
+            function initCanvasSize() {
+                try {
+                    var winW = window.innerWidth || document.documentElement.clientWidth || 360;
+                    var winH = window.innerHeight || document.documentElement.clientHeight || 540;
+
+                    var wrap = document.getElementById("canvas-wrap");
+                    var topOffset = wrap ? wrap.offsetTop : 150;
+
+                    var availW = Math.max(winW - 18, 220);
+                    var rawAvailH = winH - topOffset - 14;
+                    var availH = Math.max(rawAvailH, Math.floor(availW * 0.85));
+
+                    var targetCols = densityModes[densityIndex].cols;
+                    var visualCell = Math.max(6, Math.floor(availW / targetCols));
+
+                    var newCols = Math.min(Math.max(Math.floor(availW / visualCell), 16), 64);
+                    var newRows = Math.min(Math.max(Math.floor(availH / visualCell), 16), 64);
+
+                    canvas.style.width = (newCols * visualCell) + "px";
+                    canvas.style.height = (newRows * visualCell) + "px";
+
+                    var bufW = newCols * CELL_PX;
+                    var bufH = newRows * CELL_PX;
+
+                    if (canvas.width !== bufW || canvas.height !== bufH) {
+                        gridCols = newCols;
+                        gridRows = newRows;
+                        canvas.width = bufW;
+                        canvas.height = bufH;
+                        fullRedraw();
+                    }
+                } catch (e) {
+                    setStatus("Init error: " + e.message);
+                }
+            }
+
+            function drawSingleCell(col, row, color) {
+                var gx = col * CELL_PX;
+                var gy = row * CELL_PX;
+
+                ctx.fillStyle = color;
+                ctx.fillRect(gx, gy, CELL_PX, CELL_PX);
+
+                if (showGrid) {
+                    ctx.fillStyle = "#000000";
+                    ctx.fillRect(gx, gy, CELL_PX, 1);
+                    ctx.fillRect(gx, gy, 1, CELL_PX);
+                }
+            }
+
+            function fullRedraw() {
+                ctx.fillStyle = "#ffffff";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                for (var key in drawnPixels) {
+                    if (drawnPixels.hasOwnProperty(key)) {
+                        var parts = key.split(",");
+                        var c = parseInt(parts[0], 10);
+                        var r = parseInt(parts[1], 10);
+                        if (c >= 0 && c < gridCols && r >= 0 && r < gridRows) {
+                            ctx.fillStyle = drawnPixels[key];
+                            ctx.fillRect(c * CELL_PX, r * CELL_PX, CELL_PX, CELL_PX);
+                        }
+                    }
+                }
+
+                if (showGrid) {
+                    ctx.fillStyle = "#000000";
+                    for (var x = 0; x <= canvas.width; x += CELL_PX) {
+                        ctx.fillRect(x, 0, 1, canvas.height);
+                    }
