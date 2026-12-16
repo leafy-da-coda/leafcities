@@ -1,8 +1,6 @@
-<!DOCTYPE html>
-<html><head>
-<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<!DOCTYPE html><html><head>
+<meta http-equiv="content-type" content="text/html; charset=utf-8">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kobo Messages</title>
 
 <!-- Kobo/e-ink browsers generally can't render color emoji fonts,
@@ -39,11 +37,11 @@ doesn't go dark over one dead link again. -->
 @font-face{
 font-family:'Emoji Fallback';
 src:
-url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols2/unhinted/ttf/NotoSansSymbols2-Regular.ttf') format('truetype'),
+url('fonts/NotoSansSymbols2-Regular.ttf') format('truetype'),
 url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols2/unhinted/otf/NotoSansSymbols2-Regular.otf') format('opentype'),
-url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols/unhinted/ttf/NotoSansSymbols-Regular.ttf') format('truetype'),
-url('https://mirrors.mit.edu/CTAN/fonts/noto-emoji/NotoEmoji-Regular.ttf') format('truetype'),
-url('https://ctan.math.washington.edu/tex-archive/fonts/noto-emoji/NotoEmoji-Regular.ttf') format('truetype');
+url('fonts/NotoSansSymbols-Regular.ttf') format('truetype'),
+url('fonts/NotoEmoji-Regular.ttf') format('truetype'),
+url('fonts/NotoEmoji-Regular_1.ttf') format('truetype');
 font-weight:normal;
 font-style:normal;
 font-display:swap;
@@ -54,11 +52,11 @@ both names point at the identical set of sources above */
 @font-face{
 font-family:'Noto Emoji';
 src:
-url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols2/unhinted/ttf/NotoSansSymbols2-Regular.ttf') format('truetype'),
+url('fonts/NotoSansSymbols2-Regular.ttf') format('truetype'),
 url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols2/unhinted/otf/NotoSansSymbols2-Regular.otf') format('opentype'),
-url('https://notofonts.github.io/symbols/fonts/NotoSansSymbols/unhinted/ttf/NotoSansSymbols-Regular.ttf') format('truetype'),
-url('https://mirrors.mit.edu/CTAN/fonts/noto-emoji/NotoEmoji-Regular.ttf') format('truetype'),
-url('https://ctan.math.washington.edu/tex-archive/fonts/noto-emoji/NotoEmoji-Regular.ttf') format('truetype');
+url('fonts/NotoSansSymbols-Regular.ttf') format('truetype'),
+url('fonts/NotoEmoji-Regular.ttf') format('truetype'),
+url('fonts/NotoEmoji-Regular_1.ttf') format('truetype');
 font-weight:normal;
 font-style:normal;
 font-display:swap;
@@ -225,6 +223,7 @@ body.darkTheme #upClock.upClockA { color: #eee; }
 body.darkTheme #upClock.upClockF { background: rgba(21,21,21,.75); }
 .upToastBday { background: #ff4d6d; border-color: #fff; overflow: hidden; font-size: 15px; }
 .upNm b { font-weight: 900; }
+.srcTag{display:inline-block;font-size:10px;font-weight:bold;line-height:1;padding:2px 4px;border:2px solid #000;border-radius:3px;margin-left:4px;vertical-align:middle;}
 </style>
 
 <style>
@@ -927,6 +926,18 @@ font-weight:normal;
 font-size:calc(13px * var(--font-scale, 1));
 }
 
+/* BAN BANNER */
+
+#banBanner{
+display:none;
+background:#000;
+color:#fff;
+padding:12px;
+font-weight:bold;
+text-align:center;
+margin-bottom:10px;
+}
+
 /* ADMIN ALERTS - red, dismissable by tapping */
 
 #alertsContainer{
@@ -1616,9 +1627,140 @@ body.kcHol .rt .av { margin-top: 10px; }
 #kcDecoTL { left: 0; top: 0; } #kcDecoTR { right: 0; top: 0; }
 #kcLights { position: fixed; left: 0; right: 0; top: 56px; height: 16px; z-index: 99; pointer-events: none; background-repeat: repeat-x; }
 </style>
-</head>
+<style id="kmTheme"></style><style id="kmFont">.msg,.msgText{font-size:15px;line-height:21px}</style><style id="kcHolCss">body,#topbar,#bottombar,#lpane,#lfoot,#rhead,#messages,#composeBox,#info,#sres,#cmds,#games,#notifPanel,#overlay,#accountGateOverlay{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cg%20opacity%3D%22.9%22%3E%3Cg%20transform%3D%22translate(18%2020)%20scale(1.2)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(78%2012)%20scale(0.8)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(104%2052)%20scale(1.4)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(46%2062)%20scale(0.9)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(14%2088)%20scale(1)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(70%20100)%20scale(1.3)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(112%20108)%20scale(0.7)%22%20stroke%3D%22%23a9c8e8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2240%22%20r%3D%221.6%22%20fill%3D%22%23a9c8e8%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2230%22%20r%3D%221.4%22%20fill%3D%22%23a9c8e8%22%2F%3E%3Ccircle%20cx%3D%2258%22%20cy%3D%2284%22%20r%3D%221.5%22%20fill%3D%22%23a9c8e8%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2282%22%20r%3D%221.3%22%20fill%3D%22%23a9c8e8%22%2F%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2256%22%20r%3D%221.3%22%20fill%3D%22%23a9c8e8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}body.darkTheme,body.darkTheme #topbar,body.darkTheme #bottombar,body.darkTheme #lpane,body.darkTheme #lfoot,body.darkTheme #rhead,body.darkTheme #messages,body.darkTheme #composeBox,body.darkTheme #info,body.darkTheme #sres,body.darkTheme #cmds,body.darkTheme #games,body.darkTheme #notifPanel,body.darkTheme #overlay{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cg%20opacity%3D%22.55%22%3E%3Cg%20transform%3D%22translate(18%2020)%20scale(1.2)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(78%2012)%20scale(0.8)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(104%2052)%20scale(1.4)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(46%2062)%20scale(0.9)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(14%2088)%20scale(1)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(70%20100)%20scale(1.3)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(112%20108)%20scale(0.7)%22%20stroke%3D%22%238fb2d8%22%20stroke-width%3D%221.3%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M-6%200H6M-3%20-5.2L3%205.2M-3%205.2L3%20-5.2%22%2F%3E%3Cpath%20d%3D%22M-4.6%20-1.6L-6.2%20-2.6M-4.6%201.6L-6.2%202.6M4.6%20-1.6L6.2%20-2.6M4.6%201.6L6.2%202.6%22%20stroke-width%3D%221%22%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2240%22%20r%3D%221.6%22%20fill%3D%22%238fb2d8%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2230%22%20r%3D%221.4%22%20fill%3D%22%238fb2d8%22%2F%3E%3Ccircle%20cx%3D%2258%22%20cy%3D%2284%22%20r%3D%221.5%22%20fill%3D%22%238fb2d8%22%2F%3E%3Ccircle%20cx%3D%22124%22%20cy%3D%2282%22%20r%3D%221.3%22%20fill%3D%22%238fb2d8%22%2F%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2256%22%20r%3D%221.3%22%20fill%3D%22%238fb2d8%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");}#kcLights{background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%2216%22%3E%3Cpath%20d%3D%22M0%203Q20%2011%2040%203T80%203T120%203T160%203%22%20stroke%3D%22%23555%22%20stroke-width%3D%221.2%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M10%207.2l3-1.2%201%203.4-4%201.4z%22%20fill%3D%22%23555%22%2F%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2211.4%22%20rx%3D%223%22%20ry%3D%224%22%20fill%3D%22%23e63946%22%20stroke%3D%22%23444%22%20stroke-width%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M50%207.2l3-1.2%201%203.4-4%201.4z%22%20fill%3D%22%23555%22%2F%3E%3Cellipse%20cx%3D%2252%22%20cy%3D%2211.4%22%20rx%3D%223%22%20ry%3D%224%22%20fill%3D%22%232e9e4f%22%20stroke%3D%22%23444%22%20stroke-width%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M90%207.2l3-1.2%201%203.4-4%201.4z%22%20fill%3D%22%23555%22%2F%3E%3Cellipse%20cx%3D%2292%22%20cy%3D%2211.4%22%20rx%3D%223%22%20ry%3D%224%22%20fill%3D%22%23f5b800%22%20stroke%3D%22%23444%22%20stroke-width%3D%22.6%22%2F%3E%3Cpath%20d%3D%22M130%207.2l3-1.2%201%203.4-4%201.4z%22%20fill%3D%22%23555%22%2F%3E%3Cellipse%20cx%3D%22132%22%20cy%3D%2211.4%22%20rx%3D%223%22%20ry%3D%224%22%20fill%3D%22%231d7be0%22%20stroke%3D%22%23444%22%20stroke-width%3D%22.6%22%2F%3E%3C%2Fsvg%3E");}</style></head>
 
-<body style="--font-scale: 1;" class="">
+<body style="--font-scale: 1;" class="kcHol kcHol-xmas">
+
+<script>
+/* INSTANT BAN CHECK - this has to be the very first thing
+that runs, before any other markup on the page even gets
+parsed, so someone with a cached ban sees ONLY this - no
+flash of the chat app, the login gate, or the loading
+skeleton first. That's the whole point of the 404 style: it
+should actually look like a 404, not like a chat app that
+happens to be showing a ban message.
+
+Reads the same localStorage cache keys checkBanRawWithCache()
+(further down in this file) already writes on every ban
+check, in this priority order: device, IP, email, username -
+whichever was cached most specifically last. This only ever
+catches someone who has ALREADY been seen and cached as banned
+on this exact device before; it can't be the very first line
+of defense for a brand new device (nothing to check against
+yet), but it's the fix for "ban still applies even if the
+network/deviceID/IP lookup that would normally re-confirm it
+happens to fail or hasn't run yet this pageload".
+
+document.open()/write()/close() during initial synchronous
+parsing replaces the ENTIRE document and abandons whatever's
+left of the original HTML source that hasn't been parsed yet
+- that's what makes this "before loading anything else" for
+real, not just "hidden with CSS until a check finishes". */
+
+(function(){
+
+try{
+
+var now = new Date().getTime();
+var keys = ["chattyBanCache_device","chattyBanCache_ip","chattyBanCache_email","chattyBanCache_username"];
+var found = null;
+
+for(var i=0;i<keys.length;i++){
+
+var raw = localStorage[keys[i]];
+
+if(!raw)
+continue;
+
+var parsed = JSON.parse(raw);
+
+if(parsed && (parsed.until===0 || parsed.until>now)){
+found = parsed;
+break;
+}
+
+}
+
+if(!found)
+return;
+
+/* "redirect" style: this device/network/identity doesn't even
+get a 404 page from this app - it's sent straight to whatever
+URL the admin set (e.g. to ban a whole network and bounce every
+device on it elsewhere). location.replace so it doesn't leave
+this page in their back-button history. */
+
+
+
+var bodyHtml;
+
+if(found.style=="customHtml" && found.customHtml){
+
+bodyHtml = found.customHtml;
+
+}else if(found.style=="blank404" || !found.style){
+
+/* blank404 is also the fallback for the pre-3-way-style
+"style missing" case, since that's what most existing
+cached bans were before this feature existed - matches
+applyBanBanner()'s same fallback further down */
+
+bodyHtml =
+"<div style=\"width:100%;height:100%;min-height:100vh;" +
+"display:flex;align-items:center;justify-content:center;" +
+"font-family:Arial,Helvetica,sans-serif;font-size:22px;" +
+"text-align:center;\">404. Not Found.</div>";
+
+}else{
+
+/* plain "banner" style still needs to STOP the page here
+too (the cached ban is real either way), just with the
+informative message instead of a bare 404 - the ordinary
+small-banner-with-chat-visible-underneath look only
+makes sense once the normal ban-check chain re-confirms
+things live, which still runs normally after this on
+every load regardless of what this instant check found */
+
+var untilText =
+(found.until===0) ? "permanently" :
+"until " + new Date(found.until).toLocaleString();
+
+bodyHtml =
+"<div style=\"width:100%;height:100%;min-height:100vh;" +
+"display:flex;align-items:center;justify-content:center;" +
+"font-family:Arial,Helvetica,sans-serif;font-size:18px;" +
+"text-align:center;padding:20px;box-sizing:border-box;\">" +
+"You have been banned from this chat " + untilText +
+(found.reason ? (" (" + found.reason + ")") : "") +
+"</div>";
+
+}
+
+document.open();
+
+document.write(
+"<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
+"<title>404 Not Found</title></head><body style=\"margin:0;padding:0;\">" +
+bodyHtml +
+"</body></html>"
+);
+
+document.close();
+
+}catch(e){
+
+/* localStorage unavailable, corrupted cache entry, etc -
+fail open here and let the normal page load proceed as
+usual; the regular ban-check chain further down (which
+also has its own cookie fallback) still runs moments later
+either way, so this is a "slightly less instant" fallback,
+not a hole in enforcement. */
+
+}
+
+})();
+</script>
+<div id="banBanner" style="display: none;"></div>
 
 <!-- SIMPLE CONFIRM MODAL - replaces native confirm(), which
 is unreliable on Kobo's browser the same way alert() is
@@ -1666,7 +1808,7 @@ You need an account before you can see or do anything here. If your email and us
 <button onclick="submitAccountGate()">
 Get Started
 </button>
-<button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
+
 <br><br>
 
 <div id="gateForgotLink" class="small" style="text-decoration:underline;cursor:pointer;" onclick="toggleRecoveryForm()">
@@ -1690,106 +1832,36 @@ Request Recovery
 <button onclick="checkRecoveryStatus()">
 Check Recovery Status
 </button>
+
 <div id="instantResetSection" style="display:none;margin-top:10px;">
+
 <div class="small">
 Recovery unlocked - type your real new password below and it applies immediately, no admin needed.
 </div>
+
 <br>
+
 <input id="instantResetNewPassword" type="password" placeholder="your real new password (3-20 characters)" maxlength="20">
+
 <button onclick="submitInstantReset()">
 Set New Password Now
 </button>
+
 </div>
+
 </div>
+
 </div>
+
 </div>
-<div id="adminRecoveryOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000001;background:#fff;color:#000;overflow:auto;padding:16px;">
-<div style="max-width:420px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
-<h2 style="margin-top:0;">Admin account recovery</h2>
-<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), search for an account, then select it. The temporary code is shown once and must be changed after sign-in.</div>
-<div id="adminRecoveryStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
-<input id="adminRecoveryPassword" type="password" placeholder="Admin password" autocomplete="off">
-<label for="adminRecoverySearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
-<input id="adminRecoverySearch" type="text" placeholder="Type part of an email" oninput="filterRecoveryAccounts()" autocomplete="off">
-<select id="adminRecoveryAccountList" size="5" onchange="selectRecoveryAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;">
-<option value="">Loading accounts...</option>
-</select>
-<input id="adminRecoveryTargetEmail" type="hidden">
-<input id="adminRecoveryTargetUsername" type="hidden">
-<div id="adminRecoverySelected" class="small" style="margin:6px 0;">No account selected.</div>
-<button type="button" onclick="submitAdminRecovery()">Verify and reset</button>
-<button type="button" onclick="closeAdminRecovery()">Close</button>
-<div id="adminRecoveryResult" style="display:none;margin-top:12px;padding:12px;border:2px solid #000;font-size:20px;word-break:break-all;"></div>
-</div>
-</div>
-<div id="roleManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000003;background:#fff;color:#000;overflow:auto;padding:16px;">
-<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
-<h2 style="margin-top:0;">Manage account roles</h2>
-<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), select a user, then choose a role. Roles and permission flags are saved on the account.</div>
-<div id="roleManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
-<input id="roleManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
-<label for="roleManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
-<input id="roleManagerSearch" type="text" placeholder="Type part of an email" oninput="filterRoleAccounts()" autocomplete="off">
-<select id="roleManagerList" size="5" onchange="selectRoleAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="">Loading accounts...</option></select>
-<div id="roleManagerSelected" class="small" style="margin:6px 0;">No account selected.</div>
-<label for="roleManagerRole" class="small" style="display:block;margin-top:10px;">Role</label>
-<select id="roleManagerRole" onchange="updateRoleDescription()" style="display:block;width:100%;height:44px;font-size:18px;margin:6px 0;">
-<option value="member">Member</option><option value="moderator">Moderator</option><option value="admin">Admin</option>
-</select>
-<div id="roleManagerPermissions" class="small" style="padding:8px;border:1px solid #777;margin:6px 0;"></div>
-<div class="small" style="margin:8px 0;">Important: these role records are descriptive only unless app code or Firebase rules enforce them. Client-side controls can be bypassed.</div>
-<button type="button" onclick="saveManagedRole()">Save role</button>
-<button type="button" onclick="closeRoleManager()">Close</button>
-</div></div>
-<div id="banManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000004;background:#fff;color:#000;overflow:auto;padding:16px;">
-<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
-<h2 style="margin-top:0;">Ban or unban users</h2>
-<div class="small">Verify one of the designated admin accounts (leafyhehe@chat.com, +leafsong+@chat.com, or leafcitiesadmin@chat.com), search for a user, then choose an action. Bans apply to the selected account email and username.</div>
-<div id="banManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
-<input id="banManagerPassword" type="password" placeholder="Admin account password" autocomplete="off">
-<label for="banManagerSearch" class="small" style="display:block;margin-top:10px;">Search account email</label>
-<input id="banManagerSearch" type="text" placeholder="Type part of an email" oninput="filterBanAccounts()" autocomplete="off">
-<select id="banManagerList" size="5" onchange="selectBanAccount()" style="display:block;width:100%;min-height:110px;font-size:18px;margin:6px 0;"><option value="" selected>Loading accounts...</option></select>
-<div id="banManagerSelected" class="small" style="margin:6px 0;">No account selected.</div>
-<label for="banManagerReason" class="small" style="display:block;margin-top:10px;">Reason (optional)</label>
-<input id="banManagerReason" type="text" maxlength="240" placeholder="Reason for ban">
-<button id="banManagerBanButton" type="button" onclick="runBanManagerAction(true)">Ban selected user</button>
-<button id="banManagerUnbanButton" type="button" onclick="runBanManagerAction(false)">Unban selected user</button>
-<button type="button" onclick="closeBanManager()">Close</button>
-<div class="small" style="margin-top:8px;">Client-side admin checks can be bypassed; secure enforcement requires Firebase rules or trusted server code.</div>
-</div></div>
-<div id="autocorrectManagerOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000005;background:#fff;color:#000;overflow:auto;padding:16px;">
-<div style="max-width:440px;margin:5% auto;border:3px solid #000;padding:16px;background:#fff;">
-<h2 style="margin-top:0;">Global autocorrect</h2>
-<div class="small">Rules change new messages before they are sent, so everyone sees the corrected text. Older messages are not changed. Exact text matches are case-insensitive.</div>
-<div id="autocorrectManagerStatus" class="small" style="margin:10px 0;color:#b00000;"></div>
-<input id="autocorrectAdminPassword" type="password" placeholder="Password for a designated admin account" autocomplete="off">
-<label for="autocorrectFind" class="small" style="display:block;margin-top:10px;">Text to replace</label>
-<input id="autocorrectFind" type="text" maxlength="100" placeholder="For example: teh">
-<label for="autocorrectReplace" class="small" style="display:block;margin-top:8px;">Replace with</label>
-<input id="autocorrectReplace" type="text" maxlength="150" placeholder="For example: the">
-<button type="button" onclick="addGlobalAutocorrect()">Add rule</button>
-<div class="small" style="margin:10px 0 4px;"><b>Current rules</b></div>
-<div id="autocorrectRulesList" style="max-height:220px;overflow:auto;border:1px solid #777;padding:6px;"></div>
-<button type="button" onclick="closeAutocorrectManager()">Close</button>
-<div class="small" style="margin-top:8px;">Admin checks in this page can be bypassed. Secure control requires Firebase rules or trusted server code.</div>
-</div></div>
-<div id="mustChangePasswordOverlay" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:1000002;background:#fff;color:#000;overflow:auto;padding:16px;">
-<div style="max-width:420px;margin:10% auto;border:3px solid #000;padding:16px;background:#fff;">
-<h2 style="margin-top:0;">Set a new password</h2>
-<div class="small">This account used a one-time recovery password. Choose a new password to continue.</div>
-<input id="requiredNewPassword" type="password" placeholder="New password (3-20 characters)" maxlength="20" autocomplete="new-password">
-<button type="button" onclick="submitRequiredPasswordChange()">Save new password</button>
-<div id="requiredPasswordStatus" class="small" style="margin-top:8px;color:#b00000;"></div>
-</div>
-</div>
+
 <!-- Shown while checking localStorage/Firebase for an
 existing saved login. See attemptAutoLogin() /
 finishGatedLoginSuccess() / showGateForManualEntry() for
 when this gets swapped for the real gate or the real app. -->
 <div id="authSkeletonOverlay" style="display: none;">
 <div id="kcLoadCenter">
-<svg id="kcLogo" xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 96 96"><path d="M30 8H66A22 22 0 0 1 88 30V46A22 22 0 0 1 66 68H48L27 87V68H30A22 22 0 0 1 8 46V30A22 22 0 0 1 30 8Z" fill="#0f0f0f"/><path d="M33 23V53" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M63 23L37 38L64 53" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+<svg id="kcLogo" xmlns="http://www.w3.org/2000/svg" width="112" height="112" viewBox="0 0 96 96"><path d="M30 8H66A22 22 0 0 1 88 30V46A22 22 0 0 1 66 68H48L27 87V68H30A22 22 0 0 1 8 46V30A22 22 0 0 1 30 8Z" fill="#0f0f0f"></path><path d="M33 23V53" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"></path><path d="M63 23L37 38L64 53" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"></path></svg>
 <div id="kcWord">Kobo Chat</div>
 </div>
 <div id="kcLoadBottom">
@@ -1873,29 +1945,29 @@ when this gets swapped for the real gate or the real app. -->
 
 
 <div id="toasts"></div>
-<div id="notifPanel"></div>
+<div id="notifPanel" style="display: none;"></div>
 <div id="pageWrap" style="display: none;">
 
-<div id="topbar"><div class="logo" id="pagetitle">Chats</div><div class="icon-btn" data-act="bell"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span id="bellbadge"></span></div></div>
-<div id="sheetbar" class="rfix"><div id="sheetTitle"></div><div id="sheetBtns"><div class="sbtn" data-act="wscroll" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></div><div class="sbtn" data-act="wscroll" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></div><button class="bt" style="margin:0 0 0 6px" data-act="sheetclose">Close</button></div></div>
+<div id="topbar"><div class="logo" id="pagetitle">Chats</div><div class="icon-btn" data-act="bell"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"></path></svg><span id="bellbadge" style="display: none;">0</span></div></div>
+<div id="sheetbar" class="rfix"><div id="sheetTitle"></div><div id="sheetBtns"><div class="sbtn" data-act="wscroll" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg></div><div class="sbtn" data-act="wscroll" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path></svg></div><button class="bt" style="margin:0 0 0 6px" data-act="sheetclose">Close</button></div></div>
 
 <!-- ===== PAGE 0: CHATS ===== -->
 <div class="page on" id="p0">
   <div id="lpane">
     <div id="ltop">
-      <div id="lhead" class="cf"><div class="lbtn" data-act="refresh"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></div><div class="lbtn" data-act="newchat"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></div><div class="lbtn w" data-act="wscroll" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></div><div class="lbtn w" data-act="wscroll" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></div></div>
+      <div id="lhead" class="cf"><div class="lbtn" data-act="refresh"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"></path></svg></div><div class="lbtn" data-act="newchat"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"></path></svg></div><div class="lbtn w" data-act="wscroll" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg></div><div class="lbtn w" data-act="wscroll" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path></svg></div></div>
       <div id="lsearch"><input id="searchChats" type="text" placeholder="Search all chats" autocomplete="off"></div>
       <div id="lpinned"></div>
     </div>
-    <div id="llist"><div id="chatList"></div></div>
-    <div id="lfoot" class="cf"><div class="lbtn" data-act="lpage" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></div><div class="lbtn" data-act="lpage" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></div></div>
+    <div id="llist" style="top: 0px;"><div id="chatList"></div></div>
+    <div id="lfoot" class="cf"><div class="lbtn" data-act="lpage" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg></div><div class="lbtn" data-act="lpage" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path></svg></div></div>
   </div>
 
-  <div id="rpane">
+  <div id="rpane" style="padding-bottom: 12px;">
     <div id="rhead" class="rfix">
-      <div id="backBtn" class="sbtn" data-act="back" title="Chat list"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></div>
+      <div id="backBtn" class="sbtn" data-act="back" title="Chat list"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"></path></svg></div>
       <div id="rtitle" data-act="info"><div id="chatTitle">Group Chat</div><div id="csub">Everyone</div><div id="chatUsers"></div></div>
-      <div id="rscroll"><div class="sbtn" data-act="scrollM" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"/></svg></div><div class="sbtn" data-act="scrollM" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg></div></div>
+      <div id="rscroll"><div class="sbtn" data-act="scrollM" data-d="-1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 15.41 12 10.83l4.59 4.58L18 14l-6-6-6 6z"></path></svg></div><div class="sbtn" data-act="scrollM" data-d="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"></path></svg></div></div>
     </div>
     <div id="olderBar"><div id="pageInfo"></div><button id="nextPageBtn" onclick="loadOlderMessages()">Load older messages</button></div>
     <div id="messages"><div id="noMessages">No messages yet.</div></div>
@@ -1927,7 +1999,7 @@ when this gets swapped for the real gate or the real app. -->
       <div id="composeLabel">Write a message</div>
       <div id="replyBanner"><div id="replyBannerText"></div><button onclick="cancelReply()">Cancel reply</button></div>
       <div id="cwrap"><textarea id="messageInput" placeholder="Message or /command"></textarea><button id="sendBtn" onclick="sendMessage()">Send</button></div>
-      <div id="cbar"><button id="emojiPickerBtn" type="button" class="cb2" onclick="toggleEmojiPicker()" title="Emoji"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"/></svg></button><span class="cb2" data-act="cmds" title="Commands"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"/></svg></span><span class="cb2" data-act="gpt" title="Ask HackerGPT"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z"/></svg></span><span class="cb2" data-act="games" title="Games"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M21.58 16.09l-1.09-7.66C20.21 6.46 18.52 5 16.53 5H7.47C5.48 5 3.79 6.46 3.51 8.43l-1.09 7.66C2.2 17.63 3.39 19 4.94 19c.68 0 1.32-.27 1.8-.75L9 16h6l2.25 2.25c.48.48 1.13.75 1.8.75 1.56 0 2.75-1.37 2.53-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4-1c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/></svg></span><span class="cb2" data-act="latest" title="Jump to newest"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"/></svg></span></div>
+      <div id="cbar"><button id="emojiPickerBtn" type="button" class="cb2" onclick="toggleEmojiPicker()" title="Emoji"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z"></path></svg></button><span class="cb2" data-act="cmds" title="Commands"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 14H4V8h16v10zm-2-1h-6v-2h6v2zM7.5 17l-1.41-1.41L8.67 13l-2.59-2.59L7.5 9l4 4-4 4z"></path></svg></span><span class="cb2" data-act="gpt" title="Ask HackerGPT"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 9V7c0-1.1-.9-2-2-2h-3c0-1.66-1.34-3-3-3S9 3.34 9 5H6c-1.1 0-2 .9-2 2v2c-1.66 0-3 1.34-3 3s1.34 3 3 3v4c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-4c1.66 0 3-1.34 3-3s-1.34-3-3-3zM7.5 11.5c0-.83.67-1.5 1.5-1.5s1.5.67 1.5 1.5S9.83 13 9 13s-1.5-.67-1.5-1.5zM16 17H8v-2h8v2zm-1-4c-.83 0-1.5-.67-1.5-1.5S14.17 10 15 10s1.5.67 1.5 1.5S15.83 13 15 13z"></path></svg></span><span class="cb2" data-act="games" title="Games"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M21.58 16.09l-1.09-7.66C20.21 6.46 18.52 5 16.53 5H7.47C5.48 5 3.79 6.46 3.51 8.43l-1.09 7.66C2.2 17.63 3.39 19 4.94 19c.68 0 1.32-.27 1.8-.75L9 16h6l2.25 2.25c.48.48 1.13.75 1.8.75 1.56 0 2.75-1.37 2.53-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4-1c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"></path></svg></span><span class="cb2" data-act="latest" title="Jump to newest"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M16 13h-3V3h-2v10H8l4 4 4-4zM4 19v2h16v-2H4z"></path></svg></span></div>
       <div id="emojiPickerPanel" style="display:none;"><div id="emojiPickerTabs"></div><div id="emojiPickerGrid"></div></div>
     </div>
   </div>
@@ -1935,7 +2007,7 @@ when this gets swapped for the real gate or the real app. -->
 
 <!-- ===== PAGE 1: FRIENDS ===== -->
 <div class="page" id="p1">
-  <div id="fsearchwrap">
+  <div id="fsearchwrap" style="margin-top: 290px;">
     <input id="fq" class="inp" type="text" placeholder="Search people by name or email" autocomplete="off">
     <button class="bt" data-act="fsort" id="fsortb">Sort</button><button class="bt" data-act="fby" id="fbyb">Search</button>
   </div>
@@ -1960,10 +2032,6 @@ when this gets swapped for the real gate or the real app. -->
     <button onclick="saveUser()">Save Profile</button>
     <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
-    <button type="button" onclick="openAdminRecovery()">Admin account recovery</button>
-    <button type="button" onclick="openRoleManager()">Manage account roles</button>
-    <button type="button" onclick="openBanManager()">Ban or unban users</button>
-    <button type="button" onclick="openAutocorrectManager()">Manage global autocorrect</button>
     <button data-act="signout">Sign out</button>
 
     <div id="settingsSection">
@@ -2058,11 +2126,11 @@ when this gets swapped for the real gate or the real app. -->
 <div class="page" id="p4"><div id="upRoot"></div></div>
 
 <div id="bottombar">
-  <a class="tab on" href="#" data-act="tab" data-n="0"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>Chats</a>
-  <a class="tab" href="#" data-act="tab" data-n="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>Friends</a>
-  <a class="tab" href="#" data-act="tab" data-n="2"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16.2 13H19v6h-2.8z"/></svg>Stats</a>
-  <a class="tab" href="#" data-act="tab" data-n="3"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>Account &amp; settings</a>
-<a class="tab" href="#" data-act="tab" data-n="4"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.5l7.1-.6z"/></svg>Upgrades</a>
+  <a class="tab on" href="#" data-act="tab" data-n="0"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"></path></svg>Chats</a>
+  <a class="tab" href="#" data-act="tab" data-n="1"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5C15 14.17 10.33 13 8 13zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"></path></svg>Friends</a>
+  <a class="tab" href="#" data-act="tab" data-n="2"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zM16.2 13H19v6h-2.8z"></path></svg>Stats</a>
+  <a class="tab" href="#" data-act="tab" data-n="3"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"></path></svg>Account &amp; settings</a>
+<a class="tab" href="#" data-act="tab" data-n="4"><svg class="icon" width="24" height="24" viewBox="0 0 24 24"><path d="M12 2l2.9 6.9 7.1.6-5.4 4.7 1.7 7-6.3-3.8-6.3 3.8 1.7-7L2 9.5l7.1-.6z"></path></svg>Upgrades</a>
 </div>
 </div>
 
@@ -2162,7 +2230,7 @@ window.alert = function (m) { if (window.__kmNotify) { window.__kmNotify(String(
 
 /* @@INTEGRITY_REGION_START:database@@ */
 var DATABASE =
-"https://chattymcchattyson-default-rtdb.firebaseio.com";
+"https://kobochat-28760-default-rtdb.firebaseio.com";
 /* @@INTEGRITY_REGION_END:database@@ */
 
 /* DATA */
@@ -2289,7 +2357,7 @@ var automationRules = [];
 /* admin-defined message formatting: custom text/emoji
 replacements and which HTML tags (if any) get re-enabled in
 messages, kept at /formattingConfig in Firebase */
-var formattingConfig = {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
+var formattingConfig = {replacements:[], allowedTags:{}, emojisEnabled:true};
 
 /* whether this deviceID is currently banned - checked on
 load and periodically, and enforced before sending */
@@ -2438,13 +2506,8 @@ function storageGet(key){
 
 try{
 
-var value = window.localStorage.getItem(key);
-if(value!==null && value!==""){
-return value;
-}
-/* Keep compatibility with older WebKit storage implementations. */
-if(window.localStorage[key]){
-return window.localStorage[key];
+if(localStorage[key]){
+return localStorage[key];
 }
 
 }catch(e){}
@@ -2456,11 +2519,8 @@ return getCookie(key);
 function storageSet(key,value){
 
 try{
-window.localStorage.setItem(key,String(value));
+localStorage[key] = value;
 }catch(e){}
-
-/* Older WebKit may expose storage only through property access. */
-try{ window.localStorage[key] = String(value); }catch(e2){}
 
 setCookie(key,value,365);
 
@@ -3029,7 +3089,8 @@ return "";
 return String(t)
 .replace(/&/g,"&amp;")
 .replace(/</g,"&lt;")
-.replace(/>/g,"&gt;");
+.replace(/>/g,"&gt;")
+.replace(/"/g,"&quot;");
 
 }
 
@@ -4308,9 +4369,11 @@ out = out.replace(/@chat\.com$/,"");
 }
 return out;
 }
-var mustChangePasswordNow = false;
+
 /* @@INTEGRITY_REGION_START:signin@@ */
+
 function attemptAutoLogin(){
+
 var storedEmail = storageGet("chattyEmail");
 var storedUsername = storageGet("chattyUsername");
 var storedHash = storageGet("chattyPassHash");
@@ -4324,33 +4387,15 @@ if(currentLockRemaining(storedEmail,storedUsername)>0){
 showGateForManualEntry();
 return;
 }
+
 var xhr = new XMLHttpRequest();
-var resumedFromCache = false;
-function resumeCachedSession(){
-if(resumedFromCache)
-return;
-resumedFromCache = true;
-document.getElementById("email").value = stripStoredEmailSuffix(storedEmail);
-document.getElementById("username").value = storedUsername;
-document.getElementById("gateEmail").value = stripStoredEmailSuffix(storedEmail);
-document.getElementById("gateUsername").value = storedUsername;
-/* The credentials were previously verified on this device. A transient
-server outage should not force the person to type them again. */
-finishGatedLoginSuccess(storedEmail,storedUsername,storedHash);
-}
-xhr.timeout = 10000;
-xhr.onerror = resumeCachedSession;
-xhr.ontimeout = resumeCachedSession;
+
 xhr.onreadystatechange = function(){
+
 if(xhr.readyState!=4)
 return;
-if(resumedFromCache)
-return;
+
 if(xhr.status<200 || xhr.status>=300){
-if(xhr.status===0 || xhr.status>=500){
-resumeCachedSession();
-return;
-}
 showGateForManualEntry();
 return;
 }
@@ -4366,7 +4411,7 @@ existing.passHash
 &&
 existing.passHash==storedHash
 ){
-mustChangePasswordNow = !!existing.mustChangePass;
+
 document.getElementById("email").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("username").value = storedUsername;
 document.getElementById("gateEmail").value = stripStoredEmailSuffix(storedEmail);
@@ -4545,7 +4590,6 @@ return;
 
 }
 
-mustChangePasswordNow = !!existing.mustChangePass;
 finishGatedLogin(email,username,password,false);
 
 };
@@ -4662,9 +4706,7 @@ document.getElementById("pageWrap").style.display = "";
 updateProfile();
 startAppAfterGate();
 loadPersonalBans();
-if(mustChangePasswordNow){
-document.getElementById("mustChangePasswordOverlay").style.display = "block";
-}
+
 }
 
 function changeMyPassword(){
@@ -4699,373 +4741,14 @@ return;
 
 storageSet("chattyPassHash",hash);
 document.getElementById("newPassword").value = "";
-mustChangePasswordNow = false;
-document.getElementById("mustChangePasswordOverlay").style.display = "none";
 alert("Password updated.");
 
 };
 
 xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
 xhr.setRequestHeader("Content-Type","application/json");
-xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
+xhr.send(JSON.stringify({passHash:hash}));
 
-}
-
-/* Admin ban manager writes the identity ban records consumed by checkEmailBanRaw/checkUsernameBanRaw. */
-function openBanManager(){
-document.getElementById("banManagerPassword").value="";
-document.getElementById("banManagerSearch").value="";
-document.getElementById("banManagerReason").value="";
-document.getElementById("banManagerSelected").textContent="No account selected.";
-document.getElementById("banManagerOverlay").style.display="block";
-banManagerStatus("");
-loadBanAccounts();
-}
-function closeBanManager(){
-window.kcBanLoadToken=(window.kcBanLoadToken||0)+1;
-document.getElementById("banManagerOverlay").style.display="none";
-document.getElementById("banManagerPassword").value="";
-}
-function banManagerStatus(text){var el=document.getElementById("banManagerStatus");if(el){el.textContent=text;}}
-function setBanActionBusy(busy){
-var b=document.getElementById("banManagerBanButton"),u=document.getElementById("banManagerUnbanButton");
-if(b){b.disabled=!!busy;}if(u){u.disabled=!!busy;}
-window.kcBanActionBusy=!!busy;
-}
-function banAccountEmail(account,key){
-var email=String(account.email||"").toLowerCase();
-if(email.indexOf("@")>=0){return email;}
-email=String(key||"").toLowerCase();
-if(email.indexOf("@")>=0){var at=email.indexOf("@");return email.substring(0,at)+"@"+email.substring(at+1).replace(/_/g,".");}
-return email.replace(/_/g,".")+"@chat.com";
-}
-function loadBanAccounts(){
-var list=document.getElementById("banManagerList"),token=(window.kcBanLoadToken||0)+1;
-window.kcBanLoadToken=token;window.kcBanAccounts=[];
-list.innerHTML="<option value='' selected>Loading accounts...</option>";
-var x=new XMLHttpRequest(),settled=false;x.timeout=12000;
-x.onreadystatechange=function(){if(x.readyState!=4||settled){return;}settled=true;if(token!==window.kcBanLoadToken){return;}
-if(x.status<200||x.status>=300){list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");return;}
-var data=safeParseJSON(x.responseText,{}),rows=[],k,a,e;
-for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=banAccountEmail(a,k);if(!e||e.indexOf("@")<0){continue;}rows.push({email:e,username:toTitleCase(String(a.username))});}
-rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcBanAccounts=rows;banManagerStatus("");filterBanAccounts();
-};
-x.onerror=function(){if(settled||token!==window.kcBanLoadToken){return;}settled=true;list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");};
-x.ontimeout=function(){if(settled||token!==window.kcBanLoadToken){return;}settled=true;list.innerHTML="<option value='' selected>Account list timed out</option>";banManagerStatus("Account list timed out.");};
-try{x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();}catch(err){if(!settled){settled=true;list.innerHTML="<option value='' selected>Could not load accounts</option>";banManagerStatus("Could not load accounts. Check the connection.");}}
-}
-function filterBanAccounts(){
-var rows=window.kcBanAccounts||[],q=String(document.getElementById("banManagerSearch").value||"").toLowerCase(),l=document.getElementById("banManagerList"),old=l.value,n=0,placeholder=document.createElement("option");
-l.innerHTML="";placeholder.value="";placeholder.selected=true;l.appendChild(placeholder);
-for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0&&rows[i].username.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username;l.appendChild(o);n++;}
-placeholder.textContent=n?"Choose an account ("+n+" found)":"No matching accounts";
-if(old){l.value=old;}
-if(!old||l.value!==old){l.value="";selectBanAccount();}
-}
-function selectBanAccount(){
-var e=document.getElementById("banManagerList").value,rows=window.kcBanAccounts||[];
-for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("banManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";banManagerStatus("");return;}}
-document.getElementById("banManagerSelected").textContent="No account selected.";
-}
-function runBanManagerAction(doBan){
-if(window.kcBanActionBusy){return;}
-var pw=document.getElementById("banManagerPassword").value,email=document.getElementById("banManagerList").value,username="",reason=String(document.getElementById("banManagerReason").value||"").replace(/^\s+|\s+$/g,"");
-if(!pw){banManagerStatus("Enter an admin account password.");return;}if(!email){banManagerStatus("Choose an account from the list first.");return;}
-var rows=window.kcBanAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){username=rows[i].username;break;}}
-if(!username){banManagerStatus("Could not identify the selected account. Reload the account list and try again.");return;}
-for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(email.toLowerCase()===ADMIN_AUTH_ACCOUNTS[ai].email.toLowerCase()){banManagerStatus("An admin account cannot be banned here.");return;}}
-setBanActionBusy(true);banManagerStatus("Verifying an admin account...");
-verifyAdminPassword(pw,function(){
-var record=doBan?{until:0,reason:reason,bannedAt:new Date().getTime(),style:"banner"}:null;
-var paths=["/bannedEmails/"+clean(email),"/bannedUsernames/"+clean(username.toLowerCase())],done=0,failed=false;
-banManagerStatus(doBan?"Applying permanent ban...":"Removing ban...");
-function completeAll(){if(done!==paths.length){return;}setBanActionBusy(false);if(failed){banManagerStatus("One or more updates failed. Check connection and retry; email and username entries may be partly updated.");}else{banManagerStatus(doBan?"User banned permanently: "+email:"User unbanned: "+email);}}
-for(var j=0;j<paths.length;j++){
-(function(path){var save=new XMLHttpRequest(),finished=false;save.timeout=10000;
-function finish(ok){if(finished){return;}finished=true;if(!ok){failed=true;}done++;completeAll();}
-save.onreadystatechange=function(){if(save.readyState==4){finish(save.status>=200&&save.status<300);}};
-save.onerror=function(){finish(false);};save.ontimeout=function(){finish(false);};
-try{save.open(doBan?"PUT":"DELETE",DATABASE+path+".json",true);if(doBan){save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify(record));}else{save.send();}}catch(err){finish(false);}
-})(paths[j]);
-}
-},function(){setBanActionBusy(false);banManagerStatus("Admin verification failed.");},function(){setBanActionBusy(false);banManagerStatus("Could not verify admin accounts. Check the connection.");});
-}
-
-/* Admin-managed global autocorrect rules are shared through formattingConfig. */
-function autocorrectStatus(message){var el=document.getElementById("autocorrectManagerStatus");if(el){el.textContent=message;}}
-function openAutocorrectManager(){document.getElementById("autocorrectAdminPassword").value="";document.getElementById("autocorrectFind").value="";document.getElementById("autocorrectReplace").value="";document.getElementById("autocorrectManagerOverlay").style.display="block";autocorrectStatus("");renderAutocorrectRules();}
-function closeAutocorrectManager(){document.getElementById("autocorrectManagerOverlay").style.display="none";document.getElementById("autocorrectAdminPassword").value="";}
-function renderAutocorrectRules(){var box=document.getElementById("autocorrectRulesList"),rules=(formattingConfig&&formattingConfig.autocorrectRules)||[];box.innerHTML="";if(!rules.length){box.textContent="No rules set.";return;}for(var i=0;i<rules.length&&i<50;i++){var row=document.createElement("div"),label=document.createElement("span"),button=document.createElement("button");row.style.cssText="padding:5px 2px;border-bottom:1px solid #ccc;";label.textContent="“"+String(rules[i].find||"")+"” → “"+String(rules[i].replace||"")+"” ";button.type="button";button.textContent="Remove";button.setAttribute("data-rule-index",String(i));button.onclick=function(){removeGlobalAutocorrect(parseInt(this.getAttribute("data-rule-index"),10));};row.appendChild(label);row.appendChild(button);box.appendChild(row);}}
-function persistAutocorrectRules(rules,password,successText){autocorrectStatus("Verifying an admin account...");verifyAdminPassword(password,function(){autocorrectStatus("Saving shared rules...");var x=new XMLHttpRequest();x.timeout=10000;x.onreadystatechange=function(){if(x.readyState!=4){return;}if(x.status<200||x.status>=300){autocorrectStatus("Save failed. Check the connection and try again.");return;}formattingConfig.autocorrectRules=rules;try{localStorage.setItem("formattingConfig",JSON.stringify(formattingConfig));}catch(e){}renderAutocorrectRules();autocorrectStatus(successText);};x.onerror=function(){autocorrectStatus("Save failed. Check the connection and try again.");};x.ontimeout=function(){autocorrectStatus("Save timed out.");};x.open("PATCH",DATABASE+"/formattingConfig.json",true);x.setRequestHeader("Content-Type","application/json");x.send(JSON.stringify({autocorrectRules:rules}));},function(){autocorrectStatus("Admin verification failed.");},function(){autocorrectStatus("Could not verify admin accounts. Check the connection.");});}
-function addGlobalAutocorrect(){var pw=document.getElementById("autocorrectAdminPassword").value,find=String(document.getElementById("autocorrectFind").value||""),replace=String(document.getElementById("autocorrectReplace").value||""),rules=(formattingConfig&&formattingConfig.autocorrectRules||[]).slice(0);if(!pw){autocorrectStatus("Enter an admin account password.");return;}if(!find||find.length>100){autocorrectStatus("Enter text to replace (1–100 characters).");return;}if(replace.length>150){autocorrectStatus("Replacement must be 150 characters or fewer.");return;}if(rules.length>=50){autocorrectStatus("The limit is 50 autocorrect rules.");return;}for(var i=0;i<rules.length;i++){if(String(rules[i].find||"").toLowerCase()===find.toLowerCase()){autocorrectStatus("A rule for that text already exists.");return;}}rules.push({find:find,replace:replace,enabled:true});persistAutocorrectRules(rules,pw,"Rule added. It will apply to new messages for everyone.");}
-function removeGlobalAutocorrect(index){var pw=document.getElementById("autocorrectAdminPassword").value,rules=(formattingConfig&&formattingConfig.autocorrectRules||[]).slice(0);if(!pw){autocorrectStatus("Enter an admin account password before removing a rule.");return;}if(isNaN(index)||index<0||index>=rules.length){return;}rules.splice(index,1);persistAutocorrectRules(rules,pw,"Rule removed.");}
-
-/* Admin role manager: stores a role preset and its named permission flags per account. */
-var ROLE_PERMISSION_PRESETS = {
-member: { useChat: true, moderateContent: false, resetAccounts: false, manageRoles: false },
-moderator: { useChat: true, moderateContent: true, resetAccounts: false, manageRoles: false },
-admin: { useChat: true, moderateContent: true, resetAccounts: true, manageRoles: true }
-};
-function openRoleManager(){
-if(!myEmail()){ roleManagerStatus("Sign in as the admin account to manage roles."); return; }
-document.getElementById("roleManagerPassword").value="";
-document.getElementById("roleManagerSearch").value="";
-document.getElementById("roleManagerSelected").textContent="No account selected.";
-document.getElementById("roleManagerOverlay").style.display="block";
-loadRoleAccounts(); updateRoleDescription();
-}
-function closeRoleManager(){ document.getElementById("roleManagerOverlay").style.display="none"; document.getElementById("roleManagerPassword").value=""; }
-function roleManagerStatus(text){ var el=document.getElementById("roleManagerStatus"); if(el){ el.textContent=text; } }
-function loadRoleAccounts(){
-var list=document.getElementById("roleManagerList"); list.innerHTML="<option value=''>Loading accounts...</option>";
-var x=new XMLHttpRequest(); x.timeout=12000;
-x.onreadystatechange=function(){ if(x.readyState!=4){return;} if(x.status<200||x.status>=300){list.innerHTML="<option value=''>Could not load accounts</option>";roleManagerStatus("Could not load accounts. Check the connection.");return;}
-var data=safeParseJSON(x.responseText,{}), rows=[],k,a,e;
-for(k in data){if(!data.hasOwnProperty(k)){continue;}a=data[k];if(!a||!a.username){continue;}e=String(a.email||k).replace(/_/g,".").toLowerCase();if(e.indexOf("@")<0){e+="@chat.com";}var fixedAdmin=false;for(var ai=0;ai<ADMIN_AUTH_ACCOUNTS.length;ai++){if(e===ADMIN_AUTH_ACCOUNTS[ai].email){fixedAdmin=true;break;}}rows.push({email:e,username:toTitleCase(String(a.username)),role:fixedAdmin?"admin":(a.role||"member")});}
-rows.sort(function(a,b){return a.email<b.email?-1:(a.email>b.email?1:0);});window.kcRoleAccounts=rows;filterRoleAccounts();
-};
-x.onerror=function(){roleManagerStatus("Could not load accounts. Check the connection.");};
-x.ontimeout=function(){roleManagerStatus("Account list timed out.");};
-x.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);x.send();
-}
-function filterRoleAccounts(){
-var rows=window.kcRoleAccounts||[],q=String(document.getElementById("roleManagerSearch").value||"").toLowerCase(),l=document.getElementById("roleManagerList"),old=l.value,n=0;
-l.innerHTML="";for(var i=0;i<rows.length;i++){if(q&&rows[i].email.toLowerCase().indexOf(q)<0){continue;}var o=document.createElement("option");o.value=rows[i].email;o.textContent=rows[i].email+" — "+rows[i].username+" ("+rows[i].role+")";l.appendChild(o);n++;}
-if(!n){l.innerHTML="<option value=''>No matching accounts</option>";}else if(old){l.value=old;}
-}
-function selectRoleAccount(){
-var e=document.getElementById("roleManagerList").value,rows=window.kcRoleAccounts||[];
-for(var i=0;i<rows.length;i++){if(rows[i].email===e){document.getElementById("roleManagerSelected").textContent="Selected: "+e+" ("+rows[i].username+")";var r=rows[i].role;if(r!=="moderator"&&r!=="admin"){r="member";}document.getElementById("roleManagerRole").value=r;updateRoleDescription();return;}}
-document.getElementById("roleManagerSelected").textContent="No account selected.";
-}
-function updateRoleDescription(){
-var r=document.getElementById("roleManagerRole").value,p=ROLE_PERMISSION_PRESETS[r]||ROLE_PERMISSION_PRESETS.member,txt="Permissions: ";
-var labels={useChat:"use chat",moderateContent:"moderate content",resetAccounts:"reset accounts",manageRoles:"manage roles"},items=[];
-for(var k in labels){if(p[k]){items.push(labels[k]);}}
-document.getElementById("roleManagerPermissions").textContent=txt+(items.length?items.join(", "):"none");
-}
-function saveManagedRole(){
-var pw=document.getElementById("roleManagerPassword").value,email=document.getElementById("roleManagerList").value,role=document.getElementById("roleManagerRole").value;
-if(!pw){roleManagerStatus("Enter an admin account password.");return;}if(!email){roleManagerStatus("Select an account first.");return;}
-if(["member","moderator","admin"].indexOf(role)<0){roleManagerStatus("Choose a listed role.");return;}
-roleManagerStatus("Verifying an admin account...");
-verifyAdminPassword(pw,function(){
-roleManagerStatus("Saving role...");var save=new XMLHttpRequest();save.timeout=10000;
-save.onreadystatechange=function(){if(save.readyState!=4){return;}if(save.status<200||save.status>=300){roleManagerStatus("Could not save role. Check the connection.");return;}
-roleManagerStatus("Saved "+role+" role for "+email+".");var rows=window.kcRoleAccounts||[];for(var i=0;i<rows.length;i++){if(rows[i].email===email){rows[i].role=role;break;}}filterRoleAccounts();document.getElementById("roleManagerList").value=email;
-};save.onerror=function(){roleManagerStatus("Could not save role. Check the connection.");};save.ontimeout=function(){roleManagerStatus("Saving role timed out.");};save.open("PATCH",DATABASE+"/users/"+clean(email)+".json",true);save.setRequestHeader("Content-Type","application/json");save.send(JSON.stringify({role:role,permissions:ROLE_PERMISSION_PRESETS[role]}));
-},function(){roleManagerStatus("Admin verification failed.");},function(){roleManagerStatus("Could not verify admin accounts. Check the connection.");});
-}
-/* Local-app recovery admin. The admin identity is fixed; each reset still
-   verifies its current password against the account record. */
-var ADMIN_RECOVERY_EMAIL = "leafyhehe@chat.com";
-var ADMIN_RECOVERY_USERNAME = "Leafsong";
-var ADMIN_AUTH_ACCOUNTS = [
-{email:ADMIN_RECOVERY_EMAIL,username:ADMIN_RECOVERY_USERNAME},
-{email:"+leafsong+@chat.com",username:"+leafsong+"},
-{email:"leafcitiesadmin@chat.com",username:"admin"}
-];
-/* Verify a submitted password against any explicitly designated admin account. */
-function verifyAdminPassword(password,onSuccess,onFailure,onUnavailable){
-var index=0,hadNetworkError=false;
-function next(){
-if(index>=ADMIN_AUTH_ACCOUNTS.length){if(hadNetworkError){onUnavailable();}else{onFailure();}return;}
-var identity=ADMIN_AUTH_ACCOUNTS[index++],x=new XMLHttpRequest(),finished=false;
-function done(networkError){if(finished){return;}finished=true;if(networkError){hadNetworkError=true;}next();}
-x.timeout=10000;
-x.onreadystatechange=function(){if(x.readyState!=4||finished){return;}if(x.status<200||x.status>=300){done(true);return;}
-var rec=safeParseJSON(x.responseText,null);
-if(rec&&String(rec.username||"").toLowerCase()===identity.username.toLowerCase()&&rec.passHash&&rec.passHash===hashPassword(password,identity.email)){finished=true;onSuccess(identity);return;}
-done(false);
-};
-x.onerror=function(){done(true);};x.ontimeout=function(){done(true);};
-x.open("GET",DATABASE+"/users/"+clean(identity.email)+".json?ts="+new Date().getTime(),true);x.send();
-}
-next();
-}
-function openAdminRecovery(){
-var signedEmail = storageGet("chattyEmail");
-var signedName = storageGet("chattyUsername");
-var gateVisible = document.getElementById("accountGateOverlay").style.display!="none";
-var targetEmail = gateVisible ? document.getElementById("gateEmail").value : (signedEmail||"");
-var targetName = gateVisible ? document.getElementById("gateUsername").value : (signedName||"");
-document.getElementById("adminRecoveryPassword").value = "";
-document.getElementById("adminRecoverySearch").value = "";
-document.getElementById("adminRecoveryTargetEmail").value = "";
-document.getElementById("adminRecoveryTargetUsername").value = "";
-document.getElementById("adminRecoverySelected").textContent = "No account selected.";
-document.getElementById("adminRecoveryResult").style.display = "none";
-document.getElementById("adminRecoveryResult").textContent = "";
-document.getElementById("adminRecoveryStatus").textContent = "";
-document.getElementById("adminRecoveryOverlay").style.display = "block";
-loadRecoveryAccounts(targetEmail,targetName);
-}
-function loadRecoveryAccounts(preferredEmail,preferredName){
-var list = document.getElementById("adminRecoveryAccountList");
-list.innerHTML = "<option value=''>Loading accounts...</option>";
-var xhr = new XMLHttpRequest();
-xhr.timeout = 12000;
-xhr.onreadystatechange = function(){
-if(xhr.readyState!=4){ return; }
-if(xhr.status<200 || xhr.status>=300){ list.innerHTML = "<option value=''>Could not load accounts. Reopen to retry.</option>"; recoveryStatus("Could not load the account list. Check the connection."); return; }
-var data = safeParseJSON(xhr.responseText,{});
-if(!data || typeof data!="object"){ data = {}; }
-var rows = [], key, account, email;
-for(key in data){
-if(!data.hasOwnProperty(key)){ continue; }
-account = data[key];
-if(!account || !account.username){ continue; }
-email = String(account.email||key).replace(/_/g,".").toLowerCase();
-if(email.indexOf("@")<0){ email += "@chat.com"; }
-rows.push({email:email,username:toTitleCase(String(account.username))});
-}
-rows.sort(function(a,b){ return a.email<b.email?-1:(a.email>b.email?1:0); });
-window.adminRecoveryAccounts = rows;
-filterRecoveryAccounts();
-if(preferredEmail){
-for(var i=0;i<rows.length;i++){
-if(rows[i].email==recoveryEmailValue(preferredEmail) && (!preferredName || rows[i].username==toTitleCase(preferredName))){
-var opt=document.createElement("option"); opt.value=rows[i].email; opt.textContent=rows[i].email+" — "+rows[i].username;
-list.appendChild(opt); list.value=rows[i].email; selectRecoveryAccount(); break;
-}
-}
-}
-};
-xhr.onerror = function(){ list.innerHTML = "<option value=''>Could not load accounts. Reopen to retry.</option>"; recoveryStatus("Could not load the account list. Check the connection."); };
-xhr.ontimeout = function(){ list.innerHTML = "<option value=''>Account list timed out. Reopen to retry.</option>"; recoveryStatus("Loading accounts timed out."); };
-xhr.open("GET",DATABASE+"/users.json?ts="+new Date().getTime(),true);
-xhr.send();
-}
-function filterRecoveryAccounts(){
-var rows=window.adminRecoveryAccounts||[];
-var query=String(document.getElementById("adminRecoverySearch").value||"").toLowerCase().replace(/^\s+|\s+$/g,"");
-var list=document.getElementById("adminRecoveryAccountList");
-var previous=list.value;
-list.innerHTML="";
-var shown=0;
-for(var i=0;i<rows.length;i++){
-if(query && rows[i].email.toLowerCase().indexOf(query)<0){ continue; }
-var opt=document.createElement("option"); opt.value=rows[i].email; opt.textContent=rows[i].email+" — "+rows[i].username; list.appendChild(opt); shown++;
-}
-if(!shown){ list.innerHTML="<option value=''>No matching accounts</option>"; return; }
-if(previous){ list.value=previous; }
-}
-function selectRecoveryAccount(){
-var email=document.getElementById("adminRecoveryAccountList").value;
-var rows=window.adminRecoveryAccounts||[];
-for(var i=0;i<rows.length;i++){
-if(rows[i].email==email){
-document.getElementById("adminRecoveryTargetEmail").value=rows[i].email;
-document.getElementById("adminRecoveryTargetUsername").value=rows[i].username;
-document.getElementById("adminRecoverySelected").textContent="Selected: "+rows[i].email+" ("+rows[i].username+")";
-return;
-}
-}
-document.getElementById("adminRecoveryTargetEmail").value="";
-document.getElementById("adminRecoveryTargetUsername").value="";
-document.getElementById("adminRecoverySelected").textContent="No account selected.";
-}
-function closeAdminRecovery(){
-document.getElementById("adminRecoveryOverlay").style.display = "none";
-document.getElementById("adminRecoveryPassword").value = "";
-}
-function recoveryEmailValue(value){
-var email = String(value||"").trim().toLowerCase();
-if(email && email.indexOf("@")<0){ email += "@chat.com"; }
-return email;
-}
-function recoveryStatus(message){
-document.getElementById("adminRecoveryStatus").textContent = message;
-}
-function randomRecoveryChar(max){
-try{
-if(window.crypto && window.crypto.getRandomValues && typeof Uint32Array!="undefined"){
-var bytes = new Uint32Array(1);
-window.crypto.getRandomValues(bytes);
-return bytes[0] % max;
-}
-}catch(e){}
-return Math.floor(Math.random()*max);
-}
-function makeTemporaryRecoveryPassword(){
-var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_-";
-var out = "";
-for(var i=0;i<3;i++){ out += chars.charAt(randomRecoveryChar(chars.length)); }
-return out;
-}
-function submitAdminRecovery(){
-var adminPassword = document.getElementById("adminRecoveryPassword").value;
-var targetEmail = recoveryEmailValue(document.getElementById("adminRecoveryTargetEmail").value);
-var targetUsername = toTitleCase(String(document.getElementById("adminRecoveryTargetUsername").value||"").trim());
-if(!adminPassword){ recoveryStatus("Enter the recovery admin password."); return; }
-if(!targetEmail || !targetUsername){ recoveryStatus("Enter the target account email and username."); return; }
-var remaining = currentLockRemaining(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
-if(remaining>0){ recoveryStatus("Admin check locked. Try again in " + formatLockRemaining(remaining) + "."); return; }
-recoveryStatus("Verifying an admin account...");
-verifyAdminPassword(adminPassword,function(){
-clearLoginLockState(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
-loadRecoveryTarget();
-},function(){
-registerLoginFailure(ADMIN_RECOVERY_EMAIL,ADMIN_RECOVERY_USERNAME);
-recoveryStatus("Admin verification failed.");
-},function(){recoveryStatus("Could not verify admin accounts. Check the connection.");});
-function loadRecoveryTarget(){
-recoveryStatus("Checking target account...");
-var targetXhr = new XMLHttpRequest();
-targetXhr.timeout = 10000;
-targetXhr.onreadystatechange = function(){
-if(targetXhr.readyState!=4){ return; }
-if(targetXhr.status<200 || targetXhr.status>=300){ recoveryStatus("Could not check the target account. Check the connection."); return; }
-var target = safeParseJSON(targetXhr.responseText,null);
-if(!target){ recoveryStatus("No account found for that email."); return; }
-if(toTitleCase(String(target.username||""))!=targetUsername){ recoveryStatus("That email and username do not match."); return; }
-var tempPassword = makeTemporaryRecoveryPassword();
-var updateXhr = new XMLHttpRequest();
-updateXhr.timeout = 10000;
-updateXhr.onreadystatechange = function(){
-if(updateXhr.readyState!=4){ return; }
-if(updateXhr.status<200 || updateXhr.status>=300){ recoveryStatus("Password reset failed. Check the connection and try again."); return; }
-document.getElementById("adminRecoveryPassword").value = "";
-recoveryStatus("Reset complete. Give this one-time code to the account owner; they must change it at sign-in.");
-var result = document.getElementById("adminRecoveryResult");
-result.textContent = "Temporary password: " + tempPassword;
-result.style.display = "block";
-};
-updateXhr.onerror = function(){ recoveryStatus("Password reset failed. Check the connection and try again."); };
-updateXhr.ontimeout = function(){ recoveryStatus("Password reset timed out. Try again."); };
-updateXhr.open("PATCH",DATABASE + "/users/" + clean(targetEmail) + ".json",true);
-updateXhr.setRequestHeader("Content-Type","application/json");
-updateXhr.send(JSON.stringify({passHash:hashPassword(tempPassword,targetEmail),mustChangePass:true,recoveryTempIssuedAt:new Date().getTime()}));
-};
-targetXhr.onerror = function(){ recoveryStatus("Could not check the target account. Check the connection."); };
-targetXhr.ontimeout = function(){ recoveryStatus("Target account check timed out. Try again."); };
-targetXhr.open("GET",DATABASE + "/users/" + clean(targetEmail) + ".json?ts=" + new Date().getTime(),true);
-targetXhr.send();
-}
-}
-function submitRequiredPasswordChange(){
-var password = document.getElementById("requiredNewPassword").value;
-var status = document.getElementById("requiredPasswordStatus");
-if(password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){ status.textContent = "Choose a password from " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters."; return; }
-status.textContent = "Saving...";
-var email = myEmail();
-var hash = hashPassword(password,email);
-var xhr = new XMLHttpRequest();
-xhr.timeout = 10000;
-xhr.onreadystatechange = function(){
-if(xhr.readyState!=4){ return; }
-if(xhr.status<200 || xhr.status>=300){ status.textContent = "Could not save. Check the connection and try again."; return; }
-storageSet("chattyPassHash",hash);
-document.getElementById("requiredNewPassword").value = "";
-status.textContent = "";
-mustChangePasswordNow = false;
-document.getElementById("mustChangePasswordOverlay").style.display = "none";
-};
-xhr.onerror = function(){ status.textContent = "Could not save. Check the connection and try again."; };
-xhr.ontimeout = function(){ status.textContent = "Saving timed out. Try again."; };
-xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
-xhr.setRequestHeader("Content-Type","application/json");
-xhr.send(JSON.stringify({passHash:hash,mustChangePass:false}));
 }
 
 /* ACCOUNT RECOVERY - admin has to accept before the new
@@ -6266,10 +5949,10 @@ in message text - replaces each match with the first
 letter followed by asterisks.
 
 FIXED: this used to run the banned-word regex over the raw
-message text as one blob, with no awareness that &#12345; /
-&#x1F600; sequences are meaningful emoji codes, not prose.
+message text as one blob, with no awareness that 〹 /
+😀 sequences are meaningful emoji codes, not prose.
 That meant banning a plain substring like "67" would also
-match and mangle it inside &#9567; (since "&#9567;" literally
+match and mangle it inside ╟ (since "╟" literally
 contains the characters "67"), permanently corrupting the code
 before it was ever saved - so renderTypedEmoji had no valid
 &#number; sequence left to decode later, and the emoji feature
@@ -6284,7 +5967,86 @@ normally anywhere in actual prose - they just can't reach inside
 a legitimate emoji code. */
 
 function applyBannedWordsCensor(text){
-return String(text);
+
+var protectedTokens = [];
+
+var textWithPlaceholders =
+String(text).replace(
+/&#(x[0-9a-f]+|\d+);?/gi,
+function(fullMatch){
+
+var placeholder =
+"\u0000EMOJI" + protectedTokens.length + "\u0000";
+
+protectedTokens.push(fullMatch);
+
+return placeholder;
+
+}
+);
+
+var result = textWithPlaceholders;
+
+/* combine the global banned-words list with this specific
+sender's personal word bans (set from bans.html) into one
+pass - same protection against matching inside &#code;
+emoji sequences applies to both, since both run against the
+same placeholder-substituted `result` string. */
+
+var allBannedWords =
+moderationConfig.bannedWords.concat(myWordBans||[]);
+
+for(
+var i=0;
+i<allBannedWords.length;
+i++
+){
+
+var word =
+String(
+allBannedWords[i]
+);
+
+if(word=="")
+continue;
+
+var escaped =
+word.replace(
+/[.*+?^${}()|[\]\\]/g,
+"\\$&"
+);
+
+var re =
+new RegExp(escaped,"gi");
+
+result =
+result.replace(
+re,
+function(match){
+
+return match.charAt(0) +
+new Array(match.length).join("*");
+
+}
+);
+
+}
+
+/* restore the protected emoji tokens, in reverse index order
+so e.g. placeholder 10 doesn't get partially matched/replaced
+by the placeholder-9 pattern first */
+
+for(var j=protectedTokens.length-1;j>=0;j--){
+
+result =
+result.split(
+"\u0000EMOJI" + j + "\u0000"
+).join(protectedTokens[j]);
+
+}
+
+return result;
+
 }
 
 /* ===== AUTOMATIONS =====
@@ -6383,13 +6145,13 @@ localStorage.getItem("formattingConfig");
 if(raw){
 
 formattingConfig =
-JSON.parse(raw) || {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
+JSON.parse(raw) || {replacements:[], allowedTags:{}, emojisEnabled:true};
 
 }
 
 }catch(e){
 
-formattingConfig = {replacements:[], autocorrectRules:[], allowedTags:{}, emojisEnabled:true};
+formattingConfig = {replacements:[], allowedTags:{}, emojisEnabled:true};
 
 }
 
@@ -6409,7 +6171,6 @@ safeParseJSON(xhr.responseText,null);
 var cfg =
 {
 replacements:(data && data.replacements) ? data.replacements : [],
-autocorrectRules:(data && data.autocorrectRules) ? data.autocorrectRules : [],
 allowedTags:(data && data.allowedTags) ? data.allowedTags : {},
 emojisEnabled:(data && data.emojisEnabled===false) ? false : true
 };
@@ -6512,16 +6273,16 @@ return /^(#[0-9a-f]{3,6}|[a-z]+)$/i.test(v) ? v.toLowerCase() : null;
 };
 
 /* matches an escaped opening tag with optional attributes, e.g.
-&lt;a href="https://x.com"&gt; or a bare &lt;b&gt; - safe() only
+<a href="https://x.com"> or a bare <b> - safe() only
 escapes &, <, > (not quotes), so attribute values in a typed
 message keep their literal straight quotes after escaping */
 
 function buildTagOpenPattern(tag){
 
 return new RegExp(
-"&lt;" + tag +
+"<" + tag +
 "((?:\\s+[a-z-]+\\s*=\\s*(?:\"[^\"]*\"|'[^']*'))*)" +
-"\\s*&gt;",
+"\\s*>",
 "gi"
 );
 
@@ -6564,7 +6325,7 @@ return out;
 }
 
 /* ===== EMOJI (typed as numeric character references) =====
-   Someone types the literal text &#128512; (or &#x1F600; hex,
+   Someone types the literal text 😀 (or 😀 hex,
    with or without the trailing semicolon) in their message and
    it renders as the real emoji character - the same numeric-
    reference convention already used everywhere else in this
@@ -6638,12 +6399,12 @@ return false;
 
 function renderTypedEmoji(text){
 
-/* text has already been through safe(), so a typed &#128512;
-appears here as the literal string &amp;#128512; (decimal) or
-&amp;#x1F600; (hex) - match both forms */
+/* text has already been through safe(), so a typed 😀
+appears here as the literal string &#128512; (decimal) or
+&#x1F600; (hex) - match both forms */
 
 return text.replace(
-/&amp;#(x[0-9a-f]+|\d+);?/gi,
+/&#(x[0-9a-f]+|\d+);?/gi,
 function(fullMatch,num){
 
 var cp =
@@ -6676,7 +6437,7 @@ return fullMatch;
 ES6 method - Kobo's old WebKit does NOT implement it, so calling
 String.fromCodePoint() directly throws immediately, gets caught
 by a try/catch, and silently falls back to leaving the original
-"&#12345;" text on screen exactly as typed. This was the real
+"〹" text on screen exactly as typed. This was the real
 reason typed emoji never rendered on Kobo at all (regardless of
 which codepoint), even though the numeric-reference parsing and
 codepoint-range checking above it were both already working
@@ -6790,9 +6551,36 @@ return text;
 
 /* @@INTEGRITY_REGION_END:restrictions@@ */
 
+/* Rich text for messages: escape everything first, then turn back ON only
+simple tags with no attributes, plus markdown. Unknown tags stay as plain text. */
+var RICH_TAGS = ['b','i','u','s','em','strong','code','mark','sub','sup','br'];
+function richText(raw){
+  var e = String(raw == null ? '' : raw).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  var i, t, opens, closes;
+  /* markdown first (code protected from other rules) */
+  var codes = [];
+  e = e.replace(/`([^`\n]+)`/g, function (m, c) { codes.push('<code>' + c + '</code>'); return '\u0001' + (codes.length - 1) + '\u0001'; });
+  e = e.replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>');
+  e = e.replace(/__([^_\n]+)__/g, '<u>$1</u>');
+  e = e.replace(/~~([^~\n]+)~~/g, '<s>$1</s>');
+  e = e.replace(/(^|[^*])\*(?=\S)([^*\n]*\S)\*(?!\*)/g, '$1<i>$2</i>');
+  e = e.replace(/\u0001(\d+)\u0001/g, function (m, n) { return codes[+n]; });
+  /* html: restore allowed pairs; if unbalanced, keep them as text */
+  for (i = 0; i < RICH_TAGS.length; i++) {
+    t = RICH_TAGS[i];
+    if (t === 'br') { e = e.replace(/&lt;br\s*\/?&gt;/gi, '<br>'); continue; }
+    opens = (e.match(new RegExp('&lt;' + t + '&gt;', 'gi')) || []).length;
+    closes = (e.match(new RegExp('&lt;\\/' + t + '&gt;', 'gi')) || []).length;
+    if (opens > 0 && opens === closes) {
+      e = e.replace(new RegExp('&lt;(\\/?)' + t + '&gt;', 'gi'), '<$1' + t + '>');
+    }
+  }
+  return e;
+}
+
 function applyMessageFormatting(text){
 
-var out = safe(enforceMessageLengthLimit(text));
+var out = richText(enforceMessageLengthLimit(text));
 
 var emojisEnabled =
 !formattingConfig || formattingConfig.emojisEnabled!==false;
@@ -6836,7 +6624,7 @@ if(!/^[a-z0-9]+$/i.test(tag))
 continue;
 
 var closePat =
-new RegExp("&lt;/" + tag + "&gt;","gi");
+new RegExp("</" + tag + ">","gi");
 
 if(TAG_ATTRIBUTE_RULES.hasOwnProperty(tag)){
 
@@ -6859,7 +6647,7 @@ return "<" + tag + restoreTagAttributes(tag,attrString) + ">";
 as before */
 
 var openPat =
-new RegExp("&lt;" + tag + "&gt;","gi");
+new RegExp("<" + tag + ">","gi");
 
 out =
 out.replace(openPat,"<" + tag + ">");
@@ -7058,124 +6846,7 @@ tryCondition(0);
 
 }
 
-/* =====================================================
-   SITE LOCK (anti-theft)
 
-   This app is meant to run only on the hosts the admin has
-   allow-listed at /siteLock in Firebase (e.g. the real
-   kobogames.neocities.org site, plus any mirrors the admin
-   has deliberately approved). If this exact file is copied
-   wholesale onto some other domain, this checks the current
-   location.hostname against that list and, if it isn't on
-   it, replaces the page with whatever the admin configured -
-   a blank 404, a custom "this isn't the real site" page, or a
-   redirect back to the real site - instead of a working copy
-   of the chat.
-
-   Fails OPEN, on purpose: if /siteLock is missing, disabled,
-   or unreachable (offline Kobo, Firebase hiccup, etc), the
-   app just runs normally. This is an anti-theft speed bump,
-   not a second login system - it should never be the reason
-   the real site breaks for real users over a flaky connection.
-   ===================================================== */
-
-/* @@INTEGRITY_REGION_START:sitelock@@ */
-
-function checkSiteLock(){
-
-var xhr = new XMLHttpRequest();
-
-xhr.timeout = 8000;
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState==4 && xhr.status==200){
-
-var data =
-safeParseJSON(xhr.responseText,null);
-
-applySiteLock(data);
-
-}
-
-/* any other outcome (error, timeout, non-200) - fail open,
-do nothing, let the page load normally */
-
-};
-
-xhr.open(
-"GET",
-DATABASE + "/siteLock.json?ts=" + new Date().getTime(),
-true
-);
-
-xhr.send();
-
-}
-
-function applySiteLock(data){
-
-if(!data || !data.enabled)
-return;
-
-var allowed = data.allowedHosts || {};
-
-var host =
-String(location.hostname||"").toLowerCase();
-
-var ok = false;
-
-for(var k in allowed){
-
-if(String(allowed[k]).toLowerCase()==host){
-
-ok = true;
-break;
-
-}
-
-}
-
-if(ok)
-return;
-
-if(data.style=="redirect" && data.redirectUrl){
-
-location.replace(data.redirectUrl);
-return;
-
-}
-
-var bodyHtml;
-
-if(data.style=="customHtml" && data.customHtml){
-
-bodyHtml = data.customHtml;
-
-}else{
-
-bodyHtml =
-"<div style=\"width:100%;height:100%;min-height:100vh;" +
-"display:flex;align-items:center;justify-content:center;" +
-"font-family:Arial,Helvetica,sans-serif;font-size:22px;" +
-"text-align:center;\">404. Not Found.</div>";
-
-}
-
-document.open();
-
-document.write(
-"<!DOCTYPE html><html><head><meta charset=\"utf-8\">" +
-"<title>404 Not Found</title></head><body style=\"margin:0;padding:0;\">" +
-bodyHtml +
-"</body></html>"
-);
-
-document.close();
-
-}
-
-/* @@INTEGRITY_REGION_END:sitelock@@ */
 
 /* DEVICE BAN CHECK */
 
@@ -7207,11 +6878,98 @@ document.close();
 var myIpId = null;
 
 function fetchAndRegisterIP(){
-/* Network fingerprinting for ban enforcement has been removed. */
+
+var xhr =
+new XMLHttpRequest();
+
+xhr.onreadystatechange =
+function(){
+
+if(xhr.readyState==4){
+
+var ip = null;
+
+if(xhr.status==200){
+
+try{
+
+var data =
+JSON.parse(xhr.responseText);
+
+ip = data.ip;
+
+}catch(e){}
+
+}
+
+if(ip){
+
+onIpResolved(ip);
+
+}else{
+
+fetchAndRegisterIPFallback();
+
+}
+
+}
+
+};
+
+xhr.open(
+"GET",
+"https://api.ipify.org?format=json",
+true
+);
+
+xhr.send();
+
 }
 
 function fetchAndRegisterIPFallback(){
-/* Network fingerprinting for ban enforcement has been removed. */
+
+var xhr =
+new XMLHttpRequest();
+
+xhr.onreadystatechange =
+function(){
+
+if(xhr.readyState==4){
+
+if(
+xhr.status==200
+&&
+xhr.responseText
+&&
+xhr.responseText.trim()!=""
+){
+
+onIpResolved(
+xhr.responseText.trim()
+);
+
+}else{
+
+/* couldn't resolve an IP at all (offline,
+service blocked, etc) - fall back to a plain
+device-only ban check so bans still work */
+
+checkBansAndEvasion();
+
+}
+
+}
+
+};
+
+xhr.open(
+"GET",
+"https://api64.ipify.org?format=text",
+true
+);
+
+xhr.send();
+
 }
 
 /* Simple, fast, deterministic string hash (two FNV-1a
@@ -7956,12 +7714,7 @@ document.getElementById(
 "sendBtn"
 ).disabled = true;
 
-if(banInfo.style=="redirect" && banInfo.redirectUrl){
 
-location.replace(banInfo.redirectUrl);
-return;
-
-}
 
 if(banInfo.style=="blank404" || banInfo.style=="customHtml"){
 
@@ -8146,185 +7899,14 @@ interval - re-resolves the IP each time in case someone
 switched networks (e.g. wifi to hotspot) mid-session. */
 
 function checkDeviceBan(){
-/* Ban enforcement has been removed. */
-}
 
-/* =====================================================
-   CODE INTEGRITY CHECK (file tamper detection)
+fetchAndRegisterIP();
 
-   This re-fetches this exact page's own HTML source straight
-   from the server (cache-busted, same origin) and hashes a
-   handful of named regions of it - each one fenced off in the
-   source with a plain comment marker, like:
-     /* @@INTEGRITY_REGION_START:bans@@ *\/ ... /* @@INTEGRITY_REGION_END:bans@@ *\/
-   The resulting hash is compared against the value baked into
-   EXPECTED_INTEGRITY_HASHES below, which was generated from
-   the real, intended content of each region at build time.
-
-   If ANY region's live hash doesn't match what's expected -
-   meaning the hosted file has been edited since this table was
-   generated, whether by hand, by a compromised hosting account,
-   or by any other means - every visitor loading the tampered
-   file gets sent to TAMPER_REDIRECT_URL instead of the app
-   running, before any account/chat data ever loads.
-
-   This checks the file AS HOSTED, not the live in-memory page -
-   it can't detect someone editing values in their own browser's
-   devtools console after the real page already loaded (nothing
-   client-side can meaningfully prevent that, for anyone's site).
-   What it protects against is the CANONICAL file itself being
-   modified, so that a tampered copy doesn't get served to every
-   other visitor.
-
-   Regions covered: the Firebase endpoint (database), the ban
-   decision/display chain (bans), the site-lock allow-list check
-   (sitelock), sign-in/account-gate logic (signin), the message
-   length cap (restrictions), and the dark-theme colours (colours).
-
-   Fails OPEN if the self-fetch itself fails (offline, opened
-   from a local file:// path while testing, host blocks XHR to
-   itself, etc) - same reasoning as checkSiteLock(): a tool meant
-   to catch tampering shouldn't also take down the real site over
-   an ordinary network hiccup. It only ever acts on an ACTUAL
-   mismatch between hashes it successfully computed. */
-
-var TAMPER_REDIRECT_URL = "https://kobogames.neocities.org/loading.html";
-
-var INTEGRITY_REGION_NAMES = [
-"database","sitelock","signin","restrictions","colours","names","reactions"
-];
-
-/* EXPECTED_INTEGRITY_HASHES is generated from the real file
-content and filled in below this comment - see the matching
-build script kept alongside this project (hash_check.py) if
-these ever need to be regenerated after a legitimate edit to
-any protected region. */
-
-var EXPECTED_INTEGRITY_HASHES = {
-"database":"2401ca7310f70938",
-"sitelock":"73ad784c6ac80c37",
-"signin":"1e12d16f76d0f7c",
-"restrictions":"c9fca7e2343b839",
-"colours":"547de942cbb0f99d",
-"names":"54ef018be124a478",
-"reactions":"af1403d595f363f2"
-};
-
-/* Same two-pass FNV-1a hasher as hashToIpId() above, reused
-here so there's only one hashing approach in this file - it
-doesn't need to be cryptographic, just sensitive to any change
-in the input text, which FNV-1a is. */
-
-function hashRegionText(str){
-
-function fnv1a(s,seed){
-
-var hash = seed;
-
-for(var i=0;i<s.length;i++){
-
-hash = hash ^ s.charCodeAt(i);
-
-hash =
-(
-hash +
-(hash<<1) +
-(hash<<4) +
-(hash<<7) +
-(hash<<8) +
-(hash<<24)
-) >>> 0;
+loadPersonalBans();
 
 }
 
-return hash >>> 0;
 
-}
-
-var h1 = fnv1a(str,0x811c9dc5);
-var h2 = fnv1a(str+"_salt2",0x01000193);
-
-return h1.toString(16) + h2.toString(16);
-
-}
-
-function extractIntegrityRegion(sourceText,name){
-
-var startMarker = "@@INTEGRITY_REGION_START:" + name + "@@";
-var endMarker = "@@INTEGRITY_REGION_END:" + name + "@@";
-
-var startIdx = sourceText.indexOf(startMarker);
-var endIdx = sourceText.indexOf(endMarker);
-
-if(startIdx==-1 || endIdx==-1 || endIdx<startIdx)
-return null;
-
-return sourceText.substring(startIdx+startMarker.length,endIdx);
-
-}
-
-function checkCodeIntegrity(){
-
-var xhr = new XMLHttpRequest();
-
-xhr.timeout = 10000;
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState!=4)
-return;
-
-if(xhr.status!=200)
-return; /* fail open - couldn't fetch our own source */
-
-var sourceText = xhr.responseText;
-
-for(var i=0;i<INTEGRITY_REGION_NAMES.length;i++){
-
-var name = INTEGRITY_REGION_NAMES[i];
-
-var expected = EXPECTED_INTEGRITY_HASHES[name];
-
-if(!expected)
-continue; /* no baked-in hash for this region - skip rather than false-positive */
-
-var regionText = extractIntegrityRegion(sourceText,name);
-
-if(regionText===null){
-
-/* the marker pair itself is missing/broken - that IS a
-tamper signal (someone removed the fence along with, or
-instead of, editing inside it) */
-
-triggerTamperRedirect();
-return;
-
-}
-
-var actual = hashRegionText(regionText);
-
-if(actual!=expected){
-
-triggerTamperRedirect();
-return;
-
-}
-
-}
-
-};
-
-xhr.open("GET",location.href.split("#")[0] + (location.href.indexOf("?")==-1?"?":"&") + "integrityts=" + new Date().getTime(),true);
-
-xhr.send();
-
-}
-
-function triggerTamperRedirect(){
-
-location.replace(TAMPER_REDIRECT_URL);
-
-}
 
 /* PERSONAL BANS - feature bans, per-person word bans, and
 message visibility bans, all set from the new standalone
@@ -8351,23 +7933,150 @@ means no custom limit is configured (unlimited). */
 var myMessageLimit = null;
 
 function loadPersonalBans(){
-/* Ban enforcement is disabled. Preserve only the unrelated daily
-message-rate limit configuration. */
-myFeatureBans = {games:false, hackergpt:false, scream:false};
-myWordBans = [];
-myHiddenSenders = {};
-myHiddenSendersByIdentity = {};
-var identity = myEmail();
-if(identity && identity!="@chat.com"){
-var rateXhr = new XMLHttpRequest();
-rateXhr.onreadystatechange = function(){
-if(rateXhr.readyState==4 && rateXhr.status==200){
-myMessageLimit = safeParseJSON(rateXhr.responseText,null) || null;
+
+var fbXhr = new XMLHttpRequest();
+
+fbXhr.onreadystatechange = function(){
+
+if(fbXhr.readyState==4 && fbXhr.status==200){
+
+var data = safeParseJSON(fbXhr.responseText,null);
+
+myFeatureBans =
+data || {games:false, hackergpt:false, scream:false};
+
 }
+
 };
-rateXhr.open("GET",DATABASE + "/messageRateLimitsConfig/" + clean(identity.toLowerCase()) + ".json?ts=" + new Date().getTime(),true);
-rateXhr.send();
+
+fbXhr.open(
+"GET",
+DATABASE + "/featureBans/" + deviceID + ".json?ts=" + new Date().getTime(),
+true
+);
+
+fbXhr.send();
+
+var wbXhr = new XMLHttpRequest();
+
+wbXhr.onreadystatechange = function(){
+
+if(wbXhr.readyState==4 && wbXhr.status==200){
+
+var data = safeParseJSON(wbXhr.responseText,null);
+
+myWordBans = (data && data.words) ? data.words : [];
+
 }
+
+};
+
+wbXhr.open(
+"GET",
+DATABASE + "/wordBansPerPerson/" + deviceID + ".json?ts=" + new Date().getTime(),
+true
+);
+
+wbXhr.send();
+
+var vbXhr = new XMLHttpRequest();
+
+vbXhr.onreadystatechange = function(){
+
+if(vbXhr.readyState==4 && vbXhr.status==200){
+
+var data = safeParseJSON(vbXhr.responseText,null);
+
+myHiddenSenders = data || {};
+
+/* This loads asynchronously, separately from the initial
+message render, so without this the currently-open chat
+would keep showing whatever it rendered before this
+finished - then silently flip to a filtered view up to
+refreshIntervalMs later on the next poll tick, which is
+exactly the "shows fine for a few seconds, then goes
+blank" symptom. Re-render immediately once we actually
+know the ban data instead of waiting on the next tick. */
+
+renderMessagePage();
+
+}
+
+};
+
+vbXhr.open(
+"GET",
+DATABASE + "/messageVisibilityBans/" + deviceID + ".json?ts=" + new Date().getTime(),
+true
+);
+
+vbXhr.send();
+
+/* IDENTITY-BASED personal bans - only makes sense once we
+actually know who this is (email set past the blank
+"@chat.com" placeholder). Runs alongside the deviceID-based
+fetches above rather than replacing them - a hidden-senders
+match on EITHER counts. */
+
+var myIdentityEmail = myEmail();
+
+if(myIdentityEmail && myIdentityEmail!="@chat.com"){
+
+var cleanIdentityEmail = clean(myIdentityEmail.toLowerCase());
+
+var vbeXhr = new XMLHttpRequest();
+
+vbeXhr.onreadystatechange = function(){
+
+if(vbeXhr.readyState==4 && vbeXhr.status==200){
+
+var data = safeParseJSON(vbeXhr.responseText,null);
+
+myHiddenSendersByIdentity = data || {};
+
+/* same reasoning as the deviceID-based load above - re-
+render right away instead of leaving the previously-
+rendered (unfiltered) view on screen until the next poll
+tick silently swaps it out from under the user. */
+
+renderMessagePage();
+
+}
+
+};
+
+vbeXhr.open(
+"GET",
+DATABASE + "/messageVisibilityBansByIdentity/" + cleanIdentityEmail + ".json?ts=" + new Date().getTime(),
+true
+);
+
+vbeXhr.send();
+
+var mlXhr = new XMLHttpRequest();
+
+mlXhr.onreadystatechange = function(){
+
+if(mlXhr.readyState==4 && mlXhr.status==200){
+
+var data = safeParseJSON(mlXhr.responseText,null);
+
+myMessageLimit = data || null;
+
+}
+
+};
+
+mlXhr.open(
+"GET",
+DATABASE + "/messageRateLimitsConfig/" + cleanIdentityEmail + ".json?ts=" + new Date().getTime(),
+true
+);
+
+mlXhr.send();
+
+}
+
 }
 
 /* GENERIC RATE LIMIT HELPER - used for both the
@@ -10055,6 +9764,27 @@ xhr.send();
 /* RELATIVE TIME - "16 seconds ago", "10 minutes ago",
    "1 hour ago", "3 days ago" */
 
+/* live "x seconds ago" refresh every 1s: DOM only, no server calls. Server polling still uses the refreshSeconds setting. */
+function refreshAgoLabels(){
+  var els = document.getElementsByClassName("msgAgo"), i, t;
+  for(i=0;i<els.length;i++){
+    t = els[i].getAttribute("data-t");
+    if(!t) continue;
+    var txt = relativeTime(Number(t));
+    if(els[i].innerHTML !== txt){ els[i].innerHTML = txt; }
+  }
+}
+setInterval(refreshAgoLabels, 1000);
+
+/* one-time: clear ban caches saved on this device */
+try{
+  if(!localStorage.getItem("km_bans_cleared_v1")){
+    var bk = ["chattyBanCache_device","chattyBanCache_ip","chattyBanCache_email","chattyBanCache_username"], bi;
+    for(bi=0;bi<bk.length;bi++){ localStorage.removeItem(bk[bi]); }
+    localStorage.setItem("km_bans_cleared_v1","1");
+  }
+}catch(e){}
+
 function relativeTime(ms){
 
 var diff =
@@ -10506,6 +10236,83 @@ displayArr.concat(
 buildSyntheticMessages()
 );
 
+/* MESSAGE VISIBILITY BANS - set from bans.html at
+/messageVisibilityBans/{myDeviceID}/{hiddenDeviceID}, and/or
+/messageVisibilityBansByIdentity/{myEmail}/{hiddenEmailOrUsername}.
+Filters out any message whose sender deviceID is in
+myHiddenSenders, OR whose sender email/username is in
+myHiddenSendersByIdentity (both loaded once at startup by
+loadPersonalBans). One-directional and silent - the
+hidden sender's messages just never appear in this
+device's message list, same as if they were never sent;
+nothing indicates to either side that this filtering is
+happening. Synthetic cards (game invites etc, just added
+above) go through the same filter since they carry the
+same deviceID/email fields on whoever triggered them.
+
+SAFETY NET: a hidden-sender entry must never be allowed to
+match the VIEWER'S OWN deviceID/email/username. Previously it
+could - if a stale/duplicate/mistaken ban record ever ended up
+keyed under this device's own deviceID, or under this account's
+own (cleaned) email or username, every message this account
+ever sent - including in the group chat, where "everyone" is
+basically guaranteed to include yourself - would silently
+vanish. That's exactly what looked like "group chat shows for a
+few seconds then goes blank, but only on some accounts, and
+changing email+username fixes it": the ban lookup key is derived
+from your identity, so changing identity just changes which
+(possibly still-bad) key you land on, without ever fixing the
+actual cause. Filtering out your own messages is never correct
+behavior, so it's blocked outright here regardless of what's in
+the ban data. */
+
+var hiddenCount = 0;
+
+if(
+(myHiddenSenders && Object.keys(myHiddenSenders).length>0)
+||
+(myHiddenSendersByIdentity && Object.keys(myHiddenSendersByIdentity).length>0)
+){
+
+var myCleanEmail = clean(String(myEmail()).toLowerCase());
+var myCleanUsername = clean(String(myUsername()).toLowerCase());
+
+displayArr =
+displayArr.filter(function(m){
+
+/* never hide your own messages, no matter what the ban
+data says - see safety-net note above */
+
+if(m.email && clean(String(m.email).toLowerCase())==myCleanEmail){
+return true;
+}
+
+if(m.deviceID && m.deviceID==deviceID){
+return true;
+}
+
+var hidden = false;
+
+if(m.deviceID && myHiddenSenders[m.deviceID])
+hidden = true;
+
+if(m.email && myHiddenSendersByIdentity[clean(String(m.email).toLowerCase())])
+hidden = true;
+
+if(m.username && myHiddenSendersByIdentity[clean(String(m.username).toLowerCase())])
+hidden = true;
+
+if(hidden){
+hiddenCount++;
+return false;
+}
+
+return true;
+
+});
+
+}
+
 displayArr.sort(function(a,b){ return a.time - b.time; });
 
 if(displayArr.length==0){
@@ -10819,6 +10626,8 @@ if(m._key){
 
 div.setAttribute("data-msgid", m._key);
 
+div.setAttribute("data-origin", m.origin || "");
+
 }
 
 div.innerHTML =
@@ -10831,7 +10640,7 @@ replyPreviewHtml +
 
 +
 
-safe(m.name)
+safe(m.name)+(m.origin==='cube' ? " <span class='srcTag'>CD</span>" : '')
 
 +
 
@@ -10847,7 +10656,7 @@ safe((m.tag||"") + adminImposterTag)
 
 +
 
-"<span class='msgAgo'>"
+"<span class='msgAgo' data-t='" + m.time + "'>"
 
 +
 
@@ -12634,7 +12443,7 @@ arcadeMessage(
 
 /* ===== /react <emoji> =====
    Tap a message first (which sets replyingToId, same as a
-   normal reply), then /react &#128077; (or paste the emoji
+   normal reply), then /react 👍 (or paste the emoji
    character directly). Instead of sending a real text reply,
    this patches a small reaction onto that message, shown as a
    little badge in its top-right corner. Each person gets one
@@ -12686,7 +12495,7 @@ return;
 
 if(!replyingToId){
 
-arcadeMessage("Tap a message first, then /react <emoji>, e.g. /react &#128077;");
+arcadeMessage("Tap a message first, then /react <emoji>, e.g. /react 👍");
 
 return;
 
@@ -12697,7 +12506,7 @@ decodeTypedEmojiRaw(argText.trim());
 
 if(emoji==""){
 
-arcadeMessage("Type an emoji after /react, e.g. /react &#128077;");
+arcadeMessage("Type an emoji after /react, e.g. /react 👍");
 
 return;
 
@@ -12968,7 +12777,12 @@ xhr.send(JSON.stringify(msg));
 
 function runScreamCommand(argText){
 
+if(myFeatureBans.scream){
 
+arcadeMessage("You're not allowed to use /scream right now.");
+return;
+
+}
 
 argText = String(argText||"").trim();
 
@@ -13354,7 +13168,12 @@ renderMessagePage();
 
 function startArcadeFlow(){
 
+if(myFeatureBans.games){
 
+arcadeMessage("You're not allowed to play games right now.");
+return;
+
+}
 
 arcadeFlowState = {step:"game"};
 
@@ -16739,7 +16558,7 @@ var capW = (st.capturedWhite||[]).map(capturedPieceHtml).join(" ");
 var capB = (st.capturedBlack||[]).map(capturedPieceHtml).join(" ");
 
 capturedDiv.innerHTML =
-"Captured - White: " + (capW||"none") + " &nbsp; Black: " + (capB||"none");
+"Captured - White: " + (capW||"none") + "   Black: " + (capB||"none");
 
 var statusDiv = document.getElementById("chessStatus");
 
@@ -17227,7 +17046,7 @@ return null;
    EMOJI PICKER
 
    A tap-to-insert panel, since typing a numeric codepoint like
-   "&#128512;" by hand (the only other way to get an emoji into
+   "😀" by hand (the only other way to get an emoji into
    a message - see renderTypedEmoji() above) is not a reasonable
    thing to ask anyone to do on a Kobo. This inserts the literal
    emoji CHARACTER directly into messageInput at the cursor, not
@@ -17452,21 +17271,20 @@ scrollMainToTop();
 
 }
 
-function applyGlobalAutocorrect(text){
-var rules=(formattingConfig&&formattingConfig.autocorrectRules)||[],out=String(text),i,r,find,re;
-for(i=0;i<rules.length&&i<50;i++){
-r=rules[i];if(!r||r.enabled===false||!r.find){continue;}
-find=String(r.find);if(find.length>100){continue;}
-try{re=new RegExp(find.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"),"gi");out=out.replace(re,function(){return String(r.replace||"");});}catch(e){}
-}
-return out;
-}
 function sendMessage(){
 
 if(sending)
 return;
 
+if(deviceBanned){
 
+alert(
+"You have been banned from this chat and can't send messages."
+);
+
+return;
+
+}
 
 if(messagesPaused){
 
@@ -17482,7 +17300,6 @@ return;
 
 var text =
 messageInput.value;
-var autocorrectApplied = false;
 
 if(text=="")
 return;
@@ -17531,15 +17348,13 @@ return;
 }
 
 if(checkForSlashCommand(text)){
+
 messageInput.value = "";
+
 return;
+
 }
-/* Shared autocorrect changes ordinary message text before it is stored. */
-var textBeforeAutocorrect = text;
-text = applyGlobalAutocorrect(text);
-autocorrectApplied = (text !== textBeforeAutocorrect);
-if(text===""){messageInput.value="";return;}
-if(text.length>MAX_MESSAGE_LENGTH){alert("The autocorrect result is over the "+MAX_MESSAGE_LENGTH+" character limit. Adjust the rule or shorten the message.");return;}
+
 /* DAILY MESSAGE LIMIT - admin-configurable per email/
 username at /messageRateLimitsConfig/{cleanEmail} (see
 bans.html). The cap itself (myMessageLimit) comes from
@@ -17619,7 +17434,12 @@ extractHackerGptQuestion(text);
 var hackerTimeframeReq =
 extractHackerGptTimeframeQuestion(text);
 
+if((hackerQuestion || hackerTimeframeReq) && myFeatureBans.hackergpt){
 
+alert("You're not allowed to use HackerGPT right now.");
+return;
+
+}
 
 /* ADMIN AUTOMATIONS - "simple" find/replace rules apply
 right away; "conditions" rules hold the message until
@@ -17653,7 +17473,7 @@ function(finalText){
 
 showAutomationProcessing(false);
 
-finalizeAndSend(finalText,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
+finalizeAndSend(finalText,hackerQuestion,hackerTimeframeReq);
 
 }
 );
@@ -17662,12 +17482,12 @@ return;
 
 }
 
-finalizeAndSend(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
+finalizeAndSend(text,hackerQuestion,hackerTimeframeReq);
 
 }
 
 /* MESSAGE SENDING
-   Numeric character references someone types (e.g. &#128512;)
+   Numeric character references someone types (e.g. 😀)
    are rendered into real emoji characters at DISPLAY time, in
    applyMessageFormatting() - not resolved here at send time.
    That keeps the raw &#...; text as the source of truth in
@@ -17694,13 +17514,13 @@ label.innerHTML = "Write a message";
 
 }
 
-function finalizeAndSend(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied){
+function finalizeAndSend(text,hackerQuestion,hackerTimeframeReq){
 
-actuallySendMessage(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied);
+actuallySendMessage(text,hackerQuestion,hackerTimeframeReq);
 
 }
 
-function actuallySendMessage(text,hackerQuestion,hackerTimeframeReq,autocorrectApplied){
+function actuallySendMessage(text,hackerQuestion,hackerTimeframeReq){
 
 var msg = {
 
@@ -17724,7 +17544,6 @@ username:
 myUsername(),
 
 message:text,
-autocorrectedByClient:autocorrectApplied===true,
 
 timestamp:
 new Date()
@@ -18993,28 +18812,6 @@ checkDeviceBan,
 120000
 );
 
-checkSiteLock();
-
-/* re-check the site lock periodically too, in case someone
-takes a fresh mirror of this file live off an already-open
-tab, or the admin changes the allow-list while people are
-already on an allowed host */
-
-setInterval(
-checkSiteLock,
-120000
-);
-
-checkCodeIntegrity();
-
-/* re-check periodically too, in case the hosted file gets
-edited live while people already have the page open */
-
-setInterval(
-checkCodeIntegrity,
-180000
-);
-
 /* resolve this device's IP/network fingerprint before the
 gate is submitted where possible, so a fresh signup or login
 can stamp it onto the Firebase record right away instead of
@@ -19034,7 +18831,31 @@ attemptAutoLogin();
    caller of this function. Nothing here runs on page load
    anymore. */
 
+function showOwnerWelcome(){
+  var key, ov, box, ok, who;
+  try{ who = clean(String(myEmail()||"")); }catch(e){ who = ""; }
+  if(!who) return;
+  key = "km_welcome_v1_" + who;
+  try{ if(localStorage.getItem(key)) return; localStorage.setItem(key,"1"); }catch(e){ return; }
+  ov = document.createElement("div");
+  ov.style.cssText = "position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;z-index:2147483000;overflow:auto";
+  box = document.createElement("div");
+  box.style.cssText = "border:3px solid #000;margin:24px auto;padding:20px;max-width:460px;background:#fff;color:#000;font-family:Arial,sans-serif";
+  box.innerHTML = '<div style="font-size:26px;font-weight:bold;margin-bottom:14px">Welcome!</div>'+
+    '<div style="font-size:20px;line-height:1.4;margin-bottom:18px">349656033 is fixing this app and getting the servers back up.<br><br>'+
+    'The old owner, #hacker[*,_,*], gave up on it.<br><br>'+
+    'Thanks for your patience!</div>';
+  ok = document.createElement("button");
+  ok.innerHTML = "OK";
+  ok.style.cssText = "font-size:24px;padding:16px 24px;width:100%;border:3px solid #000;background:#000;color:#fff";
+  ok.onclick = function(){ document.body.removeChild(ov); };
+  box.appendChild(ok);
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+}
+
 function startAppAfterGate(){
+  try{ showOwnerWelcome(); }catch(e){}
 
 loadTimeOnChat();
 
@@ -19120,16 +18941,6 @@ startRefreshLoop();
     /* one-time switch to the two-pane layout for people who had the old default saved; they can change it back in Settings */
     try { if (window.localStorage.getItem('kc_layout_v2') !== '1') { cfg.layout = 2; window.localStorage.setItem('kc_layout_v2', '1'); window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } } catch (e) {}
   })();
-  /* E-ink readers have slower repaint and JavaScript budgets. Turn on the
-     existing performance option once on Kobo; later user changes persist. */
-  try {
-    if (/Kobo/i.test(String(navigator.userAgent || '')) && window.localStorage.getItem('km_kobo_perf_default_v1') !== '1') {
-      cfg.perf = true;
-      cfg.layout = 0;
-      window.localStorage.setItem('km_kobo_perf_default_v1', '1');
-      window.localStorage.setItem('km_cfg', JSON.stringify(cfg));
-    }
-  } catch (eKoboPerf) {}
   function saveCfg() { try { window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -19286,15 +19097,9 @@ startRefreshLoop();
   /* ================= LAYOUT + TABS ================= */
   var page = 0, stickNext = true, lastPageShown = 0, pendingJump = null;
   function docH() { return Math.max(document.body.scrollHeight, document.documentElement.scrollHeight); }
-  function pageY() { return window.pageYOffset || document.documentElement.scrollTop || (document.body && document.body.scrollTop) || 0; }
-  function scrollToY(y) {
-    y = Math.max(0, Number(y) || 0);
-    try { window.scrollTo(0, y); } catch (e) {}
-    try { document.documentElement.scrollTop = y; } catch (e2) {}
-    try { if (document.body) { document.body.scrollTop = y; } } catch (e3) {}
-  }
-  function nearBottom() { return (docH() - pageY() - (window.innerHeight || document.documentElement.clientHeight || (document.body && document.body.clientHeight) || 600)) < 170; }
-  function scrollBottom() { scrollToY(Math.max(0, docH() - (window.innerHeight || document.documentElement.clientHeight || (document.body && document.body.clientHeight) || 600))); }
+  function pageY() { return window.pageYOffset || document.documentElement.scrollTop || 0; }
+  function nearBottom() { return (docH() - pageY() - (window.innerHeight || 600)) < 170; }
+  function scrollBottom() { try { window.scrollTo(0, docH()); } catch (e) {} }
   function layout() {
     var hh, sh, ph, ch, avail, pl = $('lpinned');
     if (page === 0) {
@@ -19325,7 +19130,7 @@ startRefreshLoop();
     if (open && !listSearch) { $('sheetTitle').innerHTML = esc(titles[open]); bar.style.display = 'block'; bar.style.left = (open === 'notif') ? '0' : ''; }
     else { bar.style.display = 'none'; }
     $('sres').style.paddingTop = listSearch ? ($('ltop').offsetHeight + 10) + 'px' : '';
-    if (open) { scrollToY(0); } else { scrollToY(sheetY); }
+    if (open) { try { window.scrollTo(0, 0); } catch (e) {} } else { try { window.scrollTo(0, sheetY); } catch (e2) {} }
   }
   function show(n) {
     var i, tabs = $('bottombar').getElementsByTagName('a'), was = page;
@@ -19339,7 +19144,7 @@ startRefreshLoop();
     if (n === 3) { renderSettings(false); }
     if (n === 4 && window.upRender) { window.upRender(); }
     layout();
-    if (n !== 0) { scrollToY(0); }
+    if (n !== 0) { try { window.scrollTo(0, 0); } catch (e) {} }
   }
 
   /* ================= CHAT LIST (pins, unread notifications) ================= */
@@ -19443,7 +19248,7 @@ startRefreshLoop();
     if (chatPage >= total) { chatPage = total - 1; }
     if (chatPage < 0) { chatPage = 0; }
     for (i = chatPage * rows; i < rest.length && i < (chatPage + 1) * rows; i++) { restH += chatItem(rest[i]); }
-    chatList.innerHTML = '<div class="sec">ALL CHATS &#183; newest activity first' + (narrow ? '' : ' &#183; page ' + (chatPage + 1) + '/' + total) + '</div>' + restH;
+    chatList.innerHTML = '<div class="sec">ALL CHATS · newest activity first' + (narrow ? '' : ' · page ' + (chatPage + 1) + '/' + total) + '</div>' + restH;
     kids = chatList.getElementsByTagName('div');
     for (i = 0; i < kids.length; i++) { if (kids[i].className.indexOf('ci') === 0) { listRowH = kids[i].offsetHeight || listRowH; break; } }
     layout();
@@ -19489,7 +19294,7 @@ startRefreshLoop();
   }
   var openPers = null;
   function renderInfo() {
-    $('infoSub').innerHTML = esc(chatTitleOf(currentChat)) + ' &#183; ' + $('csub').innerHTML;
+    $('infoSub').innerHTML = esc(chatTitleOf(currentChat)) + ' · ' + $('csub').innerHTML;
     $('pinBtn').innerHTML = has(getPins(), currentChat) ? 'Unpin chat' : 'Pin chat';
     renderInfoPeople();
   }
@@ -19551,18 +19356,18 @@ startRefreshLoop();
       jumpEl = null;
       for (c = messagesDiv.firstChild; c; c = c.nextSibling) { if (c.getAttribute && c.getAttribute('data-msgid') === pendingJump.key) { jumpEl = c; } }
       if (jumpEl) {
-        scrollToY(Math.max(0, jumpEl.getBoundingClientRect().top + pageY() - 130));
+        try { window.scrollTo(0, Math.max(0, jumpEl.getBoundingClientRect().top + pageY() - 130)); } catch (e) {}
         jumpEl.className += ' flash'; (function (el) { setTimeout(function () { el.className = el.className.replace(' flash', ''); }, 2500); })(jumpEl);
         pendingJump = null; stickNext = false; lastPageShown = currentPage; updatePaginationControls(); return;
       } else if (currentPage < 3 && !noMoreOlderMessages) { loadingOlder = false; loadOlderMessages(); return; }
       else { notify('That message is older than the loaded messages. Scroll up to load more.'); pendingJump = null; }
     }
     if (olderAnchor) {
-      scrollToY(olderAnchor.y + (docH() - olderAnchor.h));
+      try { window.scrollTo(0, olderAnchor.y + (docH() - olderAnchor.h)); } catch (e4) {}
       olderAnchor = null; loadingOlder = false; lastOlderAt = nowT;
     } else if (stickNext || (near && currentPage === 0)) { scrollBottom(); stickNext = false; }
-    else if (currentPage !== lastPageShown) { scrollToY(0); }
-    else { scrollToY(y); }
+    else if (currentPage !== lastPageShown) { try { window.scrollTo(0, 0); } catch (e2) {} }
+    else { try { window.scrollTo(0, y); } catch (e3) {} }
     lastPageShown = currentPage;
     updatePaginationControls();
   };
@@ -19742,7 +19547,7 @@ startRefreshLoop();
       g = groups[i]; h += '<div class="sec">' + esc(chatTitleOf(g.id)) + ' (' + g.hits.length + ')</div>';
       for (j = g.hits.length - 1; j >= 0; j--) {
         m = g.hits[j];
-        h += '<div class="sr" data-act="sgo" data-cid="' + esc(g.id) + '" data-key="' + esc(m._key) + '"><div class="sub">' + hl(String(m.name || m.username || ''), q) + ' &#183; ' + agoStr(m.time) + '</div><div>' + hl(snippet(String(m.text || ''), q), q) + '</div></div>';
+        h += '<div class="sr" data-act="sgo" data-cid="' + esc(g.id) + '" data-key="' + esc(m._key) + '"><div class="sub">' + hl(String(m.name || m.username || ''), q) + ' · ' + agoStr(m.time) + '</div><div>' + hl(snippet(String(m.text || ''), q), q) + '</div></div>';
       }
     }
     if (!n && !loading) { h += '<div class="sub">No matches.</div>'; }
@@ -19800,7 +19605,7 @@ startRefreshLoop();
     ['/time', 'share your local time', '/time'],
     ['/whoami', 'see your name, tag and email as the chat knows them', '/whoami'],
     ['/scream [text]', 'send a screaming message (limited per day)', '/scream '],
-    ['/whisper [username] [message]', 'send a private alert to someone for 3 seconds', '/whisper '],
+    ['/whisper [username] [message]', 'pop a private alert on someone\'s screen for 3 seconds (unlock in Upgrades)', '/whisper '],
     ['/game or /play', 'start an arcade game against a person or the AI (RPS, number guess, 20 questions, hangman, word scramble, tic-tac-toe, chess)', '/game'],
     ['/exit', 'leave the game you are in', '/exit'],
     ['Hackergpt, <question>', 'ask HackerGPT directly', 'hackergpt, '],
@@ -19845,10 +19650,10 @@ startRefreshLoop();
 
   /* ================= GAMES LAUNCHER (uses the engine's own game functions) ================= */
   var gm = { game: null };
-  function gamesBanned() { return false; }
+  function gamesBanned() { return (typeof myFeatureBans !== 'undefined') && myFeatureBans.games; }
   function renderGames() {
     var h = '<div class="cf"><button class="bt fr2" style="margin:0" data-act="gamesclose">Close</button><div class="h2" style="padding-top:0">Games</div></div>', i, g, opp, key, offerAI, sess;
-    
+    if (gamesBanned()) { $('games').innerHTML = h + '<div class="sub">You are not allowed to play games right now.</div>'; return; }
     sess = (typeof activeGameSession !== 'undefined') ? activeGameSession : null;
     if (sess) {
       h += '<div class="panel" style="margin:0 0 10px"><b>Game in progress:</b> ' + esc(gameLabel(sess.game || sess.gameKey || '')) + '<div class="sub" style="margin:4px 0 8px">Type your moves in the message box. Chess and tic-tac-toe open a full-screen board.</div><button class="bt" data-act="gleave">Leave game</button></div>';
@@ -19948,17 +19753,34 @@ startRefreshLoop();
     for (i = 0; i < PALETTE.length; i++) { h += '<span class="sw' + (theme[key] === PALETTE[i] ? ' sel' : '') + '" style="background:' + PALETTE[i] + '" data-act="sw" data-t="' + key + '" data-c="' + PALETTE[i] + '"></span>'; }
     return h + '</div><div class="ov"><input class="inp" id="hx-' + key + '" type="text" placeholder="Custom, e.g. #1976d2" value="' + (theme[key] || '') + '"><button class="bt ovbtn" data-act="hexapply" data-t="' + key + '">Apply</button></div>';
   }
-  function renderSettings(keep) {
+  var CD_BASE = "https://cubedahs.pages.dev"; /* Cube Dash site origin, no trailing slash. Empty = Cube Dash features off. */
+function cdLinked(){ try { return !!(localStorage.getItem('km_cd_token') && localStorage.getItem('km_cd_name')); } catch (e) { return false; } }
+function cdName(){ try { return localStorage.getItem('km_cd_name') || ''; } catch (e) { return ''; } }
+function cdTok(){ try { return localStorage.getItem('km_cd_token') || ''; } catch (e) { return ''; } }
+function cdPost(path, body, cb){
+  if (!CD_BASE || typeof XMLHttpRequest === 'undefined') { cb(0, null); return; }
+  var x = new XMLHttpRequest();
+  x.onreadystatechange = function () {
+    if (x.readyState !== 4) { return; }
+    var d = null; try { d = JSON.parse(x.responseText); } catch (e) {}
+    cb(x.status, d);
+  };
+  x.open('POST', CD_BASE + path, true);
+  x.setRequestHeader('Content-Type', 'application/json');
+  x.send(JSON.stringify(body));
+}
+
+function renderSettings(keep) {
     var y = pageY(), h, i, keys = ['mine', 'other', 'chatBg', 'appBg'], bl = jget('km_blocked', {}), k, bh = '';
     h = '<div class="h2">Appearance (colours)</div><div id="prev" class="cf"><div class="msg" style="margin-bottom:8px;background:' + (theme.other || '#ffffff') + ';color:' + ink(theme.other || '#ffffff') + '">Alice<br>This is how others look.</div><div class="msg msgMine" style="background:' + (theme.mine || '#bcd4ff') + ';color:' + ink(theme.mine || '#bcd4ff') + '">And this is you.</div></div>';
     h += '<div class="sub" style="margin-bottom:6px">Presets</div>';
     for (i = 0; i < PRESETS.length; i++) { h += '<button class="bt" data-act="preset" data-n="' + i + '">' + PRESETS[i].n + '</button>'; }
     for (i = 0; i < keys.length; i++) { h += colorBlock(keys[i]); }
     h += '<div style="margin-top:8px"><button class="bt" data-act="outline">Bubble outline: ' + (theme.outline ? 'On' : 'Off') + '</button><button class="bt" data-act="themereset">Reset colours</button></div>';
-    h += '<div class="h2">Adjust your XP</div><div class="sub" style="margin-bottom:6px">Add or remove this amount from your current account. Removing XP will not go below zero.</div><input id="kcXpAmount" type="number" min="1" step="1" inputmode="numeric" placeholder="Amount of XP" style="display:block;width:100%;height:44px;margin:0 0 8px;padding:0 10px;border:2px solid #111;font-size:18px"><button class="bt" data-act="xpadd">Add XP</button><button class="bt" data-act="xpremove">Remove XP</button><div id="kcXpStatus" class="sub" style="margin:6px 0"></div>';
     h += perfBlock() + fontBlock() + chessBlock() + holidayBlock();
     $('appearance').innerHTML = h;
     for (k in bl) { if (bl.hasOwnProperty(k) && bl[k]) { bh += '<div class="mrow cf"><button class="bt fr2" style="margin:0" data-act="unblock" data-em="' + esc(k) + '">Unblock</button><div class="nm">' + esc(nameOf(k)) + '</div><div class="sub">' + esc(k) + '</div></div>'; } }
+    try { renderExtraSettings(); } catch (eX) {}
     $('blockedList').innerHTML = bh || '<div class="sub">Nobody blocked. Block people from the chat info menu.</div>';
     try {
       $('myColorSelect').value = myMsgColor; $('otherColorSelect').value = otherMsgColor; $('fontSelect').value = fontChoiceOnStart;
@@ -19966,12 +19788,12 @@ startRefreshLoop();
       $('refreshSeconds').value = Math.round(refreshIntervalMs / 100) / 10;
       renderUserColorList();
     } catch (e) {}
-    if (keep) { scrollToY(y); }
+    if (keep) { try { window.scrollTo(0, y); } catch (e2) {} }
   }
   function holidayBlock() { try { return window.kcHolidaySettings ? window.kcHolidaySettings() : ''; } catch (e) { return ''; } }
   function onOff(v) { return v ? 'On' : 'Off'; }
   function perfBlock() {
-    var LW = ['Narrow', 'Normal', 'Wide'], h = '<div class="h2">Speed &amp; layout</div>';
+    var LW = ['Narrow', 'Normal', 'Wide'], h = '<div class="h2">Speed & layout</div>';
     h += '<button class="bt" data-act="cfg" data-k="layout">Layout: ' + ['One pane (page scrolling)', 'Auto (two panes when wide)', 'Two panes (default)'][cfg.layout] + '</button>';
     h += '<button class="bt" data-act="cfg" data-k="perLoad">Messages loaded at a time: ' + cfg.perLoad + '</button>';
     h += '<button class="bt" data-act="cfg" data-k="listRows">Chats per page: ' + (cfg.listRows ? cfg.listRows : 'Auto') + '</button>';
@@ -19983,7 +19805,7 @@ startRefreshLoop();
     h += '<button class="bt" data-act="cfg" data-k="enterSends">Enter key sends: ' + onOff(cfg.enterSends) + '</button>';
     h += '<button class="bt" data-act="cfg" data-k="newMsgAlerts">Alerts for new messages: ' + onOff(cfg.newMsgAlerts) + '</button>';
     h += '<button class="bt" data-act="cfg" data-k="statusText">Status text in top bar: ' + onOff(cfg.statusText) + '</button>';
-    h += '<button class="bt" data-act="cleardata">Clear drafts &amp; cache</button>';
+    h += '<button class="bt" data-act="cleardata">Clear drafts & cache</button>';
     h += '<div class="sub" style="margin-bottom:6px">One pane scrolls the chat list like the messages (page scrolling, which works on Kobo). Two panes shows list and chat side by side with a paged list. Performance mode halves background refreshing.</div>';
     return h;
   }
@@ -20115,10 +19937,10 @@ startRefreshLoop();
     else if (r && r.status === 'incoming') { btn = '<button class="bt dark" style="margin:0" data-act="faccept" data-k="' + k + '">Accept</button>'; }
     else { btn = '<button class="bt dark" style="margin:0" data-act="fadd" data-em="' + esc(em) + '">Add</button>'; }
     online = (r && r.status === 'friend' && r.canSeeOnline !== false && isEmailOnline(em)) ? 'Online' : agoStr(lastSeenOf(em));
-    sub = (r && r.status === 'friend' && r.canSeeOnline === false) ? esc(em) : esc(em) + ' &#183; ' + online;
+    sub = (r && r.status === 'friend' && r.canSeeOnline === false) ? esc(em) : esc(em) + ' · ' + online;
     h = '<div class="frow">' + rowT((window.kcAv ? window.kcAv(k) : '<div class="av"></div>'), '<div class="nm">' + esc(u.username) + '</div><div class="sub">' + sub + '</div>', btn);
     if (r && r.status === 'friend' && openFr === k) {
-      h += '<div class="panel"><div class="sub">Profile</div><div style="margin-bottom:8px">' + esc(u.username) + ' &#183; ' + esc(em) + '<br>Last active: ' + (r.canSeeOnline === false ? 'hidden by them' : agoStr(lastSeenOf(em))) + '</div>' +
+      h += '<div class="panel"><div class="sub">Profile</div><div style="margin-bottom:8px">' + esc(u.username) + ' · ' + esc(em) + '<br>Last active: ' + (r.canSeeOnline === false ? 'hidden by them' : agoStr(lastSeenOf(em))) + '</div>' +
         '<button class="bt dark" data-act="fchat" data-un="' + esc(u.username) + '">Chat</button>' +
         '<button class="bt" data-act="fonline" data-k="' + k + '">Show them I am online: ' + (r.iShowOnline === false ? 'OFF' : 'ON') + '</button>' +
         '<button class="bt" data-act="fnotif" data-em="' + esc(em) + '">Notifications: ' + NOTIF[friendMode(em)] + '</button>' +
@@ -20228,7 +20050,7 @@ startRefreshLoop();
       case 'refresh': try { refreshAllNow(); flash('Refreshing...'); } catch (e) {} break;
       case 'newchat': openNewChat(); break;
       case 'scrollL': $('llist').scrollTop = $('llist').scrollTop + parseInt(A(el, 'd'), 10) * Math.round($('llist').clientHeight * 0.8); break;
-      case 'scrollM': scrollToY(pageY() + parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || document.documentElement.clientHeight || 600) * 0.6)); break;
+      case 'scrollM': try { window.scrollBy(0, parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || 600) * 0.6)); } catch (e2) {} break;
       case 'info': if ($('info').style.display === 'block') { infoClose(); } else { infoOpen(); } break;
       case 'infoclose': infoClose(); break;
       case 'pin':
@@ -20265,7 +20087,7 @@ startRefreshLoop();
       case 'outline': theme.outline = !theme.outline; saveTheme(); renderSettings(true); bumpRender(); try { renderMessagePage(); } catch (e7) {} break;
       case 'themereset': theme.mine = ''; theme.other = ''; theme.chatBg = ''; theme.appBg = ''; theme.outline = true; applyAppearance(); saveTheme(); renderSettings(true); bumpRender(); try { renderMessagePage(); } catch (e8) {} break;
       case 'back': setView('list'); renderChats(); break;
-      case 'wscroll': scrollToY(pageY() + parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || document.documentElement.clientHeight || 600) * 0.7)); break;
+      case 'wscroll': try { window.scrollBy(0, parseInt(A(el, 'd'), 10) * Math.round((window.innerHeight || 600) * 0.7)); } catch (ew) {} break;
       case 'sheetclose':
         if (sheet === 'notif') { closePanel(); }
         else { $('info').style.display = 'none'; $('sres').style.display = 'none'; $('cmds').style.display = 'none'; $('games').style.display = 'none'; if (sq) { closeSearch(); } }
@@ -20273,8 +20095,6 @@ startRefreshLoop();
       case 'emojipg': emojiPage += parseInt(A(el, 'd'), 10); renderEmojiPicker(); layout(); break;
       case 'lpage': chatListPage(parseInt(A(el, 'd'), 10)); break;
       case 'cfg': toggleCfg(A(el, 'k')); break;
-      case 'xpadd': adjustOwnXp(1); break;
-      case 'xpremove': adjustOwnXp(-1); break;
       case 'cleardata': drafts = {}; activity = {}; try { window.localStorage.removeItem('km_drafts'); window.localStorage.removeItem('km_activity'); } catch (ec) {} searchCache = {}; notify('Saved drafts and cached activity cleared.'); break;
       case 'games': openGames(); break;
       case 'gamesclose': $('games').style.display = 'none'; syncSheet(); break;
@@ -20295,41 +20115,6 @@ startRefreshLoop();
     }
   }
 
-  function adjustOwnXp(direction) {
-    var input = $('kcXpAmount'), status = $('kcXpStatus'), amount, key;
-    if (!loggedIn()) { if (status) { status.textContent = 'Sign in to adjust XP.'; } return; }
-    amount = Number(input && input.value);
-    if (!isFinite(amount) || amount < 1 || Math.floor(amount) !== amount || amount > 1000000000) {
-      if (status) { status.textContent = 'Enter a whole number from 1 to 1,000,000,000.'; }
-      return;
-    }
-    key = myK();
-    if (!key) { if (status) { status.textContent = 'Could not identify the signed-in account.'; } return; }
-    if (status) { status.textContent = 'Updating XP...'; }
-    req('GET', '/upgrades/users/' + key, undefined, function (st, data) {
-      var xp, total, delta;
-      if (st !== 200 || !data || typeof data !== 'object') {
-        if (status) { status.textContent = 'Could not load XP. Check the connection and try again.'; }
-        return;
-      }
-      xp = Math.max(0, Number(data.xp) || 0);
-      total = Math.max(0, Number(data.xpt) || 0);
-      delta = direction > 0 ? amount : -amount;
-      data.xp = Math.max(0, xp + delta);
-      data.xpt = Math.max(0, total + delta);
-      data.rev = (Number(data.rev) || 0) + 1;
-      req('PATCH', '/upgrades/users/' + key, { xp: data.xp, xpt: data.xpt, rev: data.rev }, function (saveStatus) {
-        if (saveStatus !== 200) {
-          if (status) { status.textContent = 'XP update failed. Check the connection and try again.'; }
-          return;
-        }
-        if (status) { status.textContent = (direction > 0 ? 'Added ' : 'Removed ') + amount + ' XP. Spendable: ' + data.xp + '; total: ' + data.xpt + '.'; }
-        if (input) { input.value = ''; }
-        try { if (window.upRender) { window.upRender(); } } catch (e) {}
-        try { if (page === 2) { renderStats(); } } catch (e2) {}
-      });
-    });
-  }
   /* HTML formatting is intentionally NOT part of the new interface: tags an admin re-enables in
      /formattingConfig are ignored (text/emoji replacements still apply). */
   var _amf = window.applyMessageFormatting;
@@ -20360,17 +20145,17 @@ startRefreshLoop();
     if (cfg.enterSends && ev.keyCode === 13 && !ev.shiftKey) { if (ev.preventDefault) { ev.preventDefault(); } sendMessage(); return false; }
   };
   try { setMsgFont(storageGet('chattyFontSizePx') || 19); } catch (e) {}
-  setInterval(function () { if (page === 0) { layout(); } }, cfg.perf ? 10000 : 1500);
+  setInterval(function () { if (page === 0) { layout(); } }, 1500);
   /* overlays are part of the page now, so bring the page to the top when one opens */
   var ovPrev = {};
   setInterval(function () {
     var ids = ['overlay', 'tttOverlay', 'chessOverlay', 'accountGateOverlay'], i, el, on;
     for (i = 0; i < ids.length; i++) {
       el = $(ids[i]); on = !!el && el.style.display === 'block';
-      if (on && !ovPrev[ids[i]]) { scrollToY(0); }
+      if (on && !ovPrev[ids[i]]) { try { window.scrollTo(0, 0); } catch (e) {} }
       ovPrev[ids[i]] = on;
     }
-  }, cfg.perf ? 1000 : 250);
+  }, 250);
   setInterval(function () { if (loggedIn()) { loadFriends(); } }, 20000);
   setInterval(function () { if (loggedIn()) { trackHour(); } }, 60000);
   show(0);
@@ -20654,31 +20439,9 @@ startRefreshLoop();
   function has(id) { return !!(S && S.ach[id]); }
   function achCount() { var k, n = 0; for (k in S.ach) { if (S.ach.hasOwnProperty(k)) { n++; } } return n; }
   function level() { var x = S.xpt, l = Math.floor(Math.sqrt(x / 50)) + 1; return { lvl: l, xp: x, cur: 50 * (l - 1) * (l - 1), next: 50 * l * l }; }
-  function whisperOn() { return true; }
-  /* Grant the same standard rewards as the former unlock script, once per
-     account. The Marathon achievement and its Royal pack are deliberately
-     excluded; XP is awarded only for achievements newly granted here. */
-  function grantDefaultRewards() {
-    var i, a, gained = 0, changed = false;
-    if (!S) { return false; }
-    for (i = 0; i < ACH.length; i++) {
-      a = ACH[i];
-      if (a.id === 'mara') { continue; }
-      if (!S.ach[a.id]) {
-        S.ach[a.id] = 1;
-        gained += TIERS[a.tier].xp;
-        changed = true;
-      }
-    }
-    if (S.hrs !== '111111111111111111111111') { S.hrs = '111111111111111111111111'; changed = true; }
-    if (!S.ach.sl24) { S.ach.sl24 = 1; changed = true; }
-    if (gained) { S.xp = (Number(S.xp) || 0) + gained; S.xpt = (Number(S.xpt) || 0) + gained; }
-    if (changed) { S.rev = (S.rev || 0) + 1; dirty = true; saveLocal(); }
-    return changed;
-  }
+  function whisperOn() { return true; } /* free for everyone */
   function themeUnlocked(t) { return reqOk(t.req); }
-  /* Every emoji pack is available by default except the Royal/Marathon pack. */
-  function packUnlocked(p) { return !!p && p.id !== 'royal'; }
+  function packUnlocked(p) { return reqOk(p.req); }
   function baseScream() { return ENGINE_SCREAM || SCREAM_BASE; }
   function effTheme() { var id = S ? S.theme : 'default'; if (S && isBday() && S.bdayOff !== curDayNum()) { id = 'bday'; } return THEME_BY[id] || THEMES[0]; }
   function emoUnlocked(code) { var p = EMO_PACK[code]; var i; if (!p) { return true; } for (i = 0; i < PACKS.length; i++) { if (PACKS[i].id === p) { return packUnlocked(PACKS[i]); } } return false; }
@@ -20768,9 +20531,8 @@ startRefreshLoop();
     if (!ensure() || booting) { return; }
     booting = true; bootAt = now();
     req('GET', '/upgrades/me/' + myK(), undefined, function (st, d) {
-      if (st !== 200) { grantDefaultRewards(); booting = false; applyAll(); return; }
+      if (st !== 200) { booting = false; applyAll(); return; }
       mergeServer(d);
-      grantDefaultRewards();
       serverTime(function (ts) {
         if (!ts) { booting = false; applyAll(); return; }
         if (S.tz === null) { S.tz = -new Date().getTimezoneOffset(); }
@@ -20988,8 +20750,8 @@ startRefreshLoop();
     var L = level(), p = (L.xp - L.cur) / Math.max(1, L.next - L.cur), n = achCount();
     return '<div class="upHero"><div class="upHeroL"><div class="upLvl"><span>LEVEL</span><b>' + L.lvl + '</b></div></div><div class="upHeroR">' +
       '<div class="upHeroT">' + esc(myName() || 'You') + (S.crown ? ' ' + CROWN_SVG : '') + '</div>' +
-      '<div class="upHeroS">' + n + ' / ' + ACH.length + ' achievements &middot; ' + fmtNum(S.xp) + ' XP to spend</div>' + bar(p, 'upBarHero') +
-      '<div class="upHeroS">' + fmtNum(L.next - L.xp) + ' XP to level ' + (L.lvl + 1) + (boostOn() ? ' &middot; 2x XP on' : '') + '</div></div></div>';
+      '<div class="upHeroS">' + n + ' / ' + ACH.length + ' achievements · ' + fmtNum(S.xp) + ' XP to spend</div>' + bar(p, 'upBarHero') +
+      '<div class="upHeroS">' + fmtNum(L.next - L.xp) + ' XP to level ' + (L.lvl + 1) + (boostOn() ? ' · 2x XP on' : '') + '</div></div></div>';
   }
   function streakHtml() {
     var st = liveStreak(), cd = curDayNum(), today = (S.today.d === cd || !cd) ? S.today : { d: cd, c: 0, k: 0 }, c = Math.min(today.c, DAY_GOAL), canClaim = (!today.k && today.c >= DAY_GOAL), i, dots = '', d, claimed, h;
@@ -20999,7 +20761,7 @@ startRefreshLoop();
     }
     h = '<div class="upStreak' + (canClaim ? ' ready' : '') + '"><div class="upStreakL">' + flameSvg(54, st > 0) + '</div><div class="upStreakM">' +
       '<div class="upStreakN"><b>' + st + '</b> day streak</div>' +
-      '<div class="upSub">Best: ' + Math.max(S.best, st) + ' days &middot; Today: ' + c + ' / ' + DAY_GOAL + ' messages</div>' + bar(c / DAY_GOAL, 'upBarStreak') +
+      '<div class="upSub">Best: ' + Math.max(S.best, st) + ' days · Today: ' + c + ' / ' + DAY_GOAL + ' messages</div>' + bar(c / DAY_GOAL, 'upBarStreak') +
       '</div><div class="upStreakR">';
     if (today.k) { h += '<div class="upDone">Claimed</div>'; } else if (canClaim) { h += '<a href="#" class="upClaim ready" data-up="claim">Claim streak</a>'; } else { h += '<div class="upLocked">Send ' + (DAY_GOAL - c) + ' more</div>'; }
     return h + '</div><div class="upDots">' + dots + '</div></div>';
@@ -21054,7 +20816,7 @@ startRefreshLoop();
     for (i = 1; i < THEMES.length; i++) { if (THEMES[i].tint && themeUnlocked(THEMES[i])) { h += '<a href="#" class="upSw' + (S.bgCol === THEMES[i].id ? ' on' : '') + '" data-up="bgcol" data-id="' + THEMES[i].id + '" title="' + esc(THEMES[i].name) + '" style="background:' + THEMES[i].tint + '"></a>'; } }
     return h + '</div>';
   }
-  function themePrevStyle(t) { return ((t.tint ? 'background-color:' + t.tint + ';' : '') + (t.bg ? 'background-image:' + t.bg + ';background-size:' + t.size + ';' : '') + (t.dark ? 'color:#f5e9a8;' : '')).replace(/"/g, '&quot;'); }
+  function themePrevStyle(t) { return ((t.tint ? 'background-color:' + t.tint + ';' : '') + (t.bg ? 'background-image:' + t.bg + ';background-size:' + t.size + ';' : '') + (t.dark ? 'color:#f5e9a8;' : '')).replace(/"/g, '"'); }
   function lockSvg() { return '<svg width="26" height="26" viewBox="0 0 24 24"><g fill="#fff">' + G.lock + '</g></svg>'; }
   function emojiHtml() {
     var h = '<div class="upH">Colour emoji</div><div class="upSub">Tap one to add its code to your message box, or just type the code (like <b>:fire:</b>) in any chat. Everyone sees the picture.</div>', i, j, p, ok, it;
@@ -21077,7 +20839,7 @@ startRefreshLoop();
       '<div class="upSub">Send a message during every hour of the day (any days). Hours are counted by <b>server time</b>, shown in the timezone your device had at your first message. Then use <b>/whisper username message</b> from any chat: it pops up for 3 seconds on their screen.</div></div></div><div class="upHours cf">';
     for (i = 0; i < 24; i++) {
       on = S.hrs.charAt(i) === '1'; lab = ((i % 12) || 12) + (i < 12 ? 'a' : 'p');
-      h += '<div class="upHr' + (on ? ' on' : '') + (i === ch ? ' now' : '') + '"><span>' + lab + '</span>' + (on ? '<i>&#10003;</i>' : '') + '</div>';
+      h += '<div class="upHr' + (on ? ' on' : '') + (i === ch ? ' now' : '') + '"><span>' + lab + '</span>' + (on ? '<i>✓</i>' : '') + '</div>';
     }
     h += '</div><div class="upH">12 hour crown</div><div class="upPerk"><div class="upPerkI">' + badge(ACH_BY.mara, has('mara'), 46) + '</div><div class="upPerkB"><b>' + (has('mara') ? 'Crown earned' : 'Marathon Chatter') + '</b>' +
       '<div class="upSub">Stay on for 12 hours of active time, sending a message at least every 5 minutes. You get 1 hour of breaks in total for the whole run (5, 10, 25 and 20 minutes all count toward it). Using more than that ends the run. You get a bold crown next to your name.</div>' + bar(run / MARA_MS, 'upBarSm') +
@@ -21089,7 +20851,7 @@ startRefreshLoop();
     if (has('mara')) { return 'Done. Wear it proudly.'; }
     if (!mara.start) { return 'Not running. Send a message to start a session.'; }
     used = breakUsed(now()); left = Math.max(0, MARA_BREAK - used);
-    return 'Active ' + hms(run) + ' / 12:00:00 &middot; breaks left ' + Math.floor(left / 60000) + ' min &middot; ' + (since > MARA_GAP ? 'on a break now' : 'send a message within ' + hms(Math.max(0, MARA_GAP - since)).substring(2)) + '.';
+    return 'Active ' + hms(run) + ' / 12:00:00 · breaks left ' + Math.floor(left / 60000) + ' min · ' + (since > MARA_GAP ? 'on a break now' : 'send a message within ' + hms(Math.max(0, MARA_GAP - since)).substring(2)) + '.';
   }
   var CATS = [
     ['Most XP earned', 'x', function (v) { return fmtNum(v) + ' XP'; }, 'star'],
@@ -21205,6 +20967,117 @@ startRefreshLoop();
       queueToast({ text: st === 200 ? ('Whisper sent to ' + u.username + '.') : 'Whisper failed to send.' });
     });
   }
+  /* ---- Cubedash link + pings ---- */
+  function ccEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function renderExtraSettings() {
+    var box = $('kmExtraSettings'), host = $('appearance') && $('appearance').parentNode, saved = '';
+    if (!host) { return; }
+    if (!box) { box = document.createElement('div'); box.id = 'kmExtraSettings'; host.appendChild(box); }
+    try { saved = localStorage.getItem('km_cd_link') || ''; } catch (e) { saved = ''; }
+    box.innerHTML =
+      '<div class="h2">Cubedash</div>' +
+      '<div class="sub">Open Cube Dash settings, get a 4-character code (valid 1 hour), and type it here. Linking gives you pings, Cube Dash chat, and KoboGPT.</div>' +
+      '<input id="ccNameInput" placeholder="code, e.g. K7P2" maxlength="4" value="" style="width:100%;font-size:22px;padding:10px;border:2px solid #000;box-sizing:border-box;margin:6px 0;text-transform:uppercase">' +
+      '<button class="bt" id="ccLinkBtn">Link</button> <button class="bt" id="ccUnlinkBtn">Unlink</button>' +
+      '<div class="sub" id="ccStatus" style="margin-top:6px">' + (cdLinked() ? 'Linked to ' + ccEsc(cdName()) + '.' : 'Not linked.') + '</div>' +
+      '<div class="h2" style="margin-top:18px">Welcome</div>' +
+      '<div class="sub" style="font-size:16px;line-height:1.4">349656033 is fixing this app and getting the servers back up.<br><br>The old owner, #hacker[*,_,*], gave up on it.<br><br>Thanks for your patience!</div>' +
+      '<div style="margin-top:14px"><a class="bt" href="https://koboweb.neocities.org" style="display:block;text-align:center;text-decoration:none">More things by me</a></div>';
+    $('ccLinkBtn').onclick = function () { ccLink(); return false; };
+    $('ccUnlinkBtn').onclick = function () { ccUnlink(); return false; };
+  }
+  function ccStatus(t) { var el = $('ccStatus'); if (el) { el.textContent = t; } }
+  function ccLink() {
+    var code = String(($('ccNameInput') && $('ccNameInput').value) || '').replace(/\s+/g, '').toUpperCase();
+    if (!loggedIn()) { ccStatus('Log in first.'); return; }
+    if (!CD_BASE) { ccStatus('Cube Dash is not set up yet.'); return; }
+    if (!/^[A-Z0-9]{4}$/.test(code)) { ccStatus('Type the 4-character code.'); return; }
+    ccStatus('Checking code...');
+    cdPost('/api/kc/pair', { code: code, kobo: myK(), email: me() }, function (st, d) {
+      if (st !== 200 || !d || !d.ok || !d.name || !d.token) { ccStatus((d && d.error) || 'Code not valid or expired.'); return; }
+      try { localStorage.setItem('km_cd_name', String(d.name)); localStorage.setItem('km_cd_token', String(d.token)); } catch (e) { ccStatus('Storage blocked on this device.'); return; }
+      req('PUT', '/upgrades/ccLinks/' + clean(String(d.name).toLowerCase()), { email: me(), kobo: myK(), t: { '.sv': 'timestamp' } }, function () {});
+      ccStatus('Linked to ' + d.name + '.');
+    });
+  }
+  function ccUnlink() {
+    var n = cdName();
+    if (!n) { ccStatus('Not linked.'); return; }
+    req('DELETE', '/upgrades/ccLinks/' + clean(String(n).toLowerCase()), undefined, function () {});
+    try { localStorage.removeItem('km_cd_name'); localStorage.removeItem('km_cd_token'); } catch (e) {}
+    ccStatus('Unlinked.');
+  }
+  function pollCcPings() {
+    if (!loggedIn() || !loaded) { return; }
+    req('GET', '/upgrades/ccPings/' + myK(), undefined, function (st, d) {
+      var k, p, list = [], i;
+      if (st !== 200 || !d) { return; }
+      for (k in d) { if (d.hasOwnProperty(k) && d[k]) { list.push(d[k]); req('DELETE', '/upgrades/ccPings/' + myK() + '/' + k); } }
+      for (i = 0; i < list.length; i++) {
+        p = list[i];
+        if (String(p.text || '').toLowerCase().indexOf('@all') !== -1 || p.all) { continue; }
+        queueToast({ text: 'Cubedash: ' + ccEsc(String(p.from || 'Someone')) + ' pinged you: ' + ccEsc(String(p.text || '')).substring(0, 160), ms: 4000 });
+      }
+    });
+  }
+
+  /* ---- Cube Dash bridge: group chat only. Linked users only send out. ---- */
+  function pollBridgeIn() {
+    if (!loggedIn() || !loaded || !CD_BASE) { return; }
+    req('GET', '/bridge/cd2kc', undefined, function (st, d) {
+      var k, it, list = [], i;
+      if (st !== 200 || !d) { return; }
+      for (k in d) { if (d.hasOwnProperty(k) && d[k]) { list.push([k, d[k]]); req('DELETE', '/bridge/cd2kc/' + k); } }
+      list.sort(function (a, b) { return (a[1].t || 0) - (b[1].t || 0); });
+      for (i = 0; i < list.length; i++) {
+        it = list[i][1];
+        if (!it || !it.text) { continue; }
+        req('POST', '/messages/group', { name: String(it.from || 'Cube Dash').substring(0, 30), email: '', text: String(it.text).substring(0, 2000), time: { '.sv': 'timestamp' }, origin: 'cube' }, function () {});
+      }
+    });
+  }
+  function relayOut(text) {
+    if (!cdLinked() || !CD_BASE) { return; }
+    req('POST', '/bridge/kc2cd', { from: cdName(), text: String(text).substring(0, 2000), origin: 'kobo', t: { '.sv': 'timestamp' } }, function () {});
+  }
+  function wrapCubeDash() {
+    var prevSend = window.sendMessage, prevReply = window.startReply;
+    if (typeof prevSend === 'function') {
+      window.sendMessage = function () {
+        var inp = $('messageInput'), txt = inp ? String(inp.value || '') : '', m, q, before = txt;
+        m = /^\s*\/kobogpt\b([\s\S]*)$/i.exec(txt);
+        if (m) {
+          if (inp) { inp.value = ''; }
+          q = m[1].replace(/^\s+|\s+$/g, '');
+          if (!cdLinked()) { queueToast({ text: 'Link Cube Dash in Settings > Cubedash to use /kobogpt.', ms: 4000 }); return; }
+          if (!q) { queueToast({ text: 'Use: /kobogpt your question' }); return; }
+          cdPost('/api/kobo-gpt', { p_session_token: cdTok(), prompt: q, context: [] }, function (st, d) {
+            if (st === 200 && d && d.ok) {
+              req('POST', '/messages/group', { name: 'KoboGPT', email: '', text: String(d.message || '').substring(0, 2000), time: { '.sv': 'timestamp' }, origin: 'cube' }, function () {});
+            } else { queueToast({ text: (d && d.error) || 'KoboGPT failed. Try again.', ms: 4000 }); }
+          });
+          return;
+        }
+        prevSend.apply(this, arguments);
+        if (before.replace(/\s/g, '') && !/^\s*\/whisper\b/i.test(before)) {
+          setTimeout(function () {
+            if (currentChat === 'group' && inp && inp.value !== before) { relayOut(before); }
+          }, 400);
+        }
+      };
+    }
+    if (typeof prevReply === 'function') {
+      window.startReply = function (id) {
+        var el = document.querySelector('[data-msgid="' + id + '"]'), o = el ? el.getAttribute('data-origin') : '';
+        if (o === 'cube' && !cdLinked()) {
+          queueToast({ text: 'Link your Cube Dash account in Settings > Cubedash to reply to Cube Dash users.', ms: 4500 });
+          return;
+        }
+        return prevReply.apply(this, arguments);
+      };
+    }
+  }
+
   function pollWhispers() {
     if (!loggedIn() || !loaded) { return; }
     req('GET', '/upgrades/whispers/' + myK(), undefined, function (st, d) {
@@ -21497,7 +21370,7 @@ startRefreshLoop();
     ['rainbow', 'Rainbow', 'rainbow', 25000]
   ];
   var COL_BY = {}; (function () { var i; for (i = 0; i < NAMECOLS.length; i++) { COL_BY[NAMECOLS[i][0]] = NAMECOLS[i]; } })();
-  var P_SCREAM = 70000, P_CLOCK = 1500, P_FREEZE = 1200, P_BOOST = 2500, SCREAM_MAXBUY = 10, FREEZE_MAX = 3;
+  var P_SCREAM = 0, P_CLOCK = 0, P_FREEZE = 0, P_BOOST = 0, SCREAM_MAXBUY = 10, FREEZE_MAX = 3; /* all perks free (cosmetics still cost XP) */
   var fontLoaded = {};
   function loadFamilies() {
     /* one stylesheet request for many fonts instead of one each (much lighter on e-readers) */
@@ -21533,13 +21406,14 @@ startRefreshLoop();
     if (id === 'scream') { if (S.own.scr >= SCREAM_MAXBUY) { queueToast({ text: 'Maximum extra screams reached.' }); return; } if (!spend(P_SCREAM)) { return; } S.own.scr++; applyScreamLimit(); queueToast({ text: '+1 /scream a day! Now ' + screamLimit() + '.' }); }
     else if (id === 'clock') { if (S.own.clock) { return; } if (!spend(P_CLOCK)) { return; } S.own.clock = 1; S.clk.on = 1; queueToast({ text: 'Clock bought. Customise it in Settings.', ms: 3200 }); applyClock(); }
     else if (id === 'freeze') { if (S.own.frz >= FREEZE_MAX) { queueToast({ text: 'You can hold up to ' + FREEZE_MAX + ' freezes.' }); return; } if (!spend(P_FREEZE)) { return; } S.own.frz++; queueToast({ text: 'Streak freeze added. It saves one missed day.' }); }
-    else if (id === 'boost') { if (!spend(P_BOOST)) { return; } S.own.boost = Math.max(S.own.boost || 0, nowSrv()) + 3600000; queueToast({ text: '2x XP for an hour!' }); }
-    else if (id.indexOf('font:') === 0) { f = FONT_BY[id.substring(5)]; if (!f || S.own.fonts[f[0]]) { return; } if (!spend(f[4])) { return; } S.own.fonts[f[0]] = 1; S.font = f[0]; applyTheme(); queueToast({ text: f[1] + ' bought and equipped.' }); }
-    else if (id.indexOf('col:') === 0) { c = COL_BY[id.substring(4)]; if (!c || S.own.cols[c[0]]) { return; } if (!spend(c[3])) { return; } S.own.cols[c[0]] = 1; S.nc = c[0]; infoVer++; queueToast({ text: c[1] + ' name colour bought and equipped.' }); }
+    else if (id === 'boost') { if (S.own.boost && S.own.boost > nowSrv()) { queueToast({ text: '2x XP is already running.' }); return; } if (!spend(P_BOOST)) { return; } S.own.boost = Math.max(S.own.boost || 0, nowSrv()) + 3600000; queueToast({ text: '2x XP for an hour!' }); }
+    else if (id.indexOf('font:') === 0) { f = FONT_BY[id.substring(5)]; if (!f || S.own.fonts[f[0]]) { return; } if (!spend(0)) { return; } S.own.fonts[f[0]] = 1; S.font = f[0]; applyTheme(); queueToast({ text: f[1] + ' bought and equipped.' }); }
+    else if (id.indexOf('col:') === 0) { c = COL_BY[id.substring(4)]; if (!c || S.own.cols[c[0]]) { return; } if (!spend(0)) { return; } S.own.cols[c[0]] = 1; S.nc = c[0]; infoVer++; queueToast({ text: c[1] + ' name colour bought and equipped.' }); }
     evaluate(false); touch(); pushNow(); renderUp(); applyCrowns();
   }
   function priceBtn(id, p, owned, extra) {
     if (owned) { return '<div class="upDone">Owned</div>'; }
+    if (p === 0) { return '<a href="#" class="upBuy" data-up="buy" data-id="' + id + '">FREE</a>'; }
     return '<a href="#" class="upBuy' + (S.xp >= p ? '' : ' poor') + '" data-up="buy" data-id="' + id + '">' + fmtNum(p) + ' XP' + (extra || '') + '</a>';
   }
   function shopHtml() {
@@ -21553,14 +21427,14 @@ startRefreshLoop();
     loadFamilies();
     for (i = 0; i < FONTS.length; i++) {
       f = FONTS[i];
-      h += '<div class="upFont"><div class="upFontR">' + (S.own.fonts[f[0]] ? (S.font === f[0] ? '<div class="upDone">Equipped</div>' : '<a href="#" class="upBtn" data-up="equipfont" data-id="' + f[0] + '">Equip</a>') : priceBtn('font:' + f[0], f[4], false)) + '</div><div class="upFontP" style="font-family:' + f[3] + '">' + esc(f[1]) + '</div><div class="upSub" style="font-family:' + f[3] + '">The quick brown fox 123</div></div>';
+      h += '<div class="upFont"><div class="upFontR">' + (S.own.fonts[f[0]] ? (S.font === f[0] ? '<div class="upDone">Equipped</div>' : '<a href="#" class="upBtn" data-up="equipfont" data-id="' + f[0] + '">Equip</a>') : priceBtn('font:' + f[0], 0, false)) + '</div><div class="upFontP" style="font-family:' + f[3] + '">' + esc(f[1]) + '</div><div class="upSub" style="font-family:' + f[3] + '">The quick brown fox 123</div></div>';
     }
     if (S.font) { h += '<a href="#" class="upBtn" data-up="equipfont" data-id="">Use the normal font</a>'; }
     h += '<div class="upH">Name colours</div><div class="upSub">Your name in colour, for everyone to see.</div><div class="upColRow cf">';
     for (i = 0; i < NAMECOLS.length; i++) {
       c = NAMECOLS[i];
       h += '<div class="upColW"><div class="upColC"><div class="upColN">' + colName(myName() || 'Name', c[2]) + '</div>' + esc(c[1]) + '<br>' +
-        (S.own.cols[c[0]] ? (S.nc === c[0] ? '<div class="upDone">Equipped</div>' : '<a href="#" class="upBtn" data-up="equipcol" data-id="' + c[0] + '">Equip</a>') : priceBtn('col:' + c[0], c[3], false)) + '</div></div>';
+        (S.own.cols[c[0]] ? (S.nc === c[0] ? '<div class="upDone">Equipped</div>' : '<a href="#" class="upBtn" data-up="equipcol" data-id="' + c[0] + '">Equip</a>') : priceBtn('col:' + c[0], 0, false)) + '</div></div>';
     }
     h += '</div>';
     if (S.nc) { h += '<a href="#" class="upBtn" data-up="equipcol" data-id="">Remove name colour</a>'; }
@@ -21593,7 +21467,7 @@ startRefreshLoop();
   }
   function clockSettings() {
     var c = S.clk, h = '<div class="h2">Clock</div>', i;
-    if (!S.own.clock) { return h + '<div class="sub">Buy the clock in Upgrades &gt; Shop for 1,000 XP, then customise it here.</div>'; }
+    if (!S.own.clock) { return h + '<div class="sub">Buy the clock in Upgrades > Shop for 1,000 XP, then customise it here.</div>'; }
     h += '<div class="upClkPrev" id="upClkPrev">' + esc(clockText()) + '</div>';
     h += '<button class="bt" data-up="clk" data-k="on">Show clock: ' + (c.on ? 'On' : 'Off') + '</button><button class="bt" data-up="clk" data-k="h24">24 hour time: ' + (c.h24 ? 'On' : 'Off') + '</button>' +
       '<button class="bt" data-up="clk" data-k="sec">Seconds: ' + (c.sec ? 'On' : 'Off') + '</button><button class="bt" data-up="clk" data-k="bold">Bold: ' + (c.bold ? 'On' : 'Off') + '</button>' +
@@ -21628,7 +21502,7 @@ startRefreshLoop();
   }
   function citySettings() {
     var h = '<div class="h2">City</div>', i, r;
-    h += '<div class="sub" style="margin-bottom:6px">Everyone can see your city. It lets you find people nearby (Upgrades &gt; Nearby). Only the rounded area is shared, not an exact spot.</div>';
+    h += '<div class="sub" style="margin-bottom:6px">Everyone can see your city. It lets you find people nearby (Upgrades > Nearby). Only the rounded area is shared, not an exact spot.</div>';
     h += '<input id="upCityIn" type="text" class="upIn" placeholder="Search for your city" value=""> <button class="bt dark" data-up="cityfind">Search</button>';
     if (S.city) { h += '<div class="sub" style="margin-top:6px">Current: <b>' + esc(S.city.n) + '</b> <button class="bt" data-up="cityclear">Remove</button></div>'; }
     if (geoRes === 'busy') { h += '<div class="sub">Searching...</div>'; }
@@ -21691,7 +21565,7 @@ startRefreshLoop();
     for (i = 0; i < list.length; i++) {
       e = list[i].e; u = findUserByName(e.n); key = u ? clean(String(u.email).toLowerCase()) : ''; st = key && FR[key] ? FR[key].status : '';
       h += '<div class="upNear"><div class="upNearR">' + (st === 'friend' ? '<div class="upDone">Friends</div>' : (st === 'outgoing' ? '<div class="upLocked">Requested</div>' : (st === 'incoming' ? '<div class="upLocked">Wants to be friends</div>' : (u ? '<a href="#" class="upBtn" data-up="fadd" data-n="' + esc(e.n) + '">Add friend</a>' : '')))) + '</div>' +
-        '<b>' + esc(e.n) + '</b>' + (e.c ? ' ' + CROWN_SVG : '') + '<div class="upSub">' + esc(e.cy) + ' &middot; ' + (list[i].same ? 'Same city' : 'About ' + Math.round(list[i].d) + ' km away') + '</div></div>';
+        '<b>' + esc(e.n) + '</b>' + (e.c ? ' ' + CROWN_SVG : '') + '<div class="upSub">' + esc(e.cy) + ' · ' + (list[i].same ? 'Same city' : 'About ' + Math.round(list[i].d) + ' km away') + '</div></div>';
     }
     return h;
   }
@@ -21830,11 +21704,14 @@ startRefreshLoop();
       var el = $('upMaraTxt'), cp = $('upClkPrev');
       if (S && loaded) { try { applyClock(); } catch (e3) {} if (cp) { cp.innerHTML = esc(clockText()); } }
       if (el && isOpen() && upTab === 'perks') { el.innerHTML = maraText(mara.start ? (mara.run || 0) : 0, mara.start ? (now() - mara.last) : 0); }
-    }, cfgPerf ? 5000 : 1000);
-    setInterval(function () { try { pollWhispers(); } catch (e) {} }, cfgPerf ? 15000 : 6000);
-    setInterval(function () { try { pollFriends(); } catch (e) {} }, cfgPerf ? 45000 : 20000);
-    setInterval(function () { if (loggedIn() && loaded) { try { xpResetCheck(); } catch (eX) {} try { travelCheck(); } catch (eT) {} if (dirty || ((now() - hallAt) > 90000)) { pushNow(); } refreshHall(function () { buildInfo(); applyCrowns(); checkBirthdays(); if (isOpen() && (upTab === 'near' || upTab === 'hall')) { renderUp(); } }); } }, cfgPerf ? 120000 : 60000);
-    setInterval(function () { if (loggedIn() && !loaded && !booting) { boot(); } if (loggedIn() && loaded) { applyCrowns(); } }, cfgPerf ? 30000 : 8000);
+    }, 1000);
+    setInterval(function () { try { pollWhispers(); } catch (e) {} }, 6000);
+    setInterval(function () { try { pollCcPings(); } catch (e) {} }, 8000);
+    setInterval(function () { try { pollBridgeIn(); } catch (e) {} }, 5000);
+    try { wrapCubeDash(); } catch (eW) {}
+    setInterval(function () { try { pollFriends(); } catch (e) {} }, 20000);
+    setInterval(function () { if (loggedIn() && loaded) { try { xpResetCheck(); } catch (eX) {} try { travelCheck(); } catch (eT) {} if (dirty || ((now() - hallAt) > 90000)) { pushNow(); } refreshHall(function () { buildInfo(); applyCrowns(); checkBirthdays(); if (isOpen() && (upTab === 'near' || upTab === 'hall')) { renderUp(); } }); } }, 60000);
+    setInterval(function () { if (loggedIn() && !loaded && !booting) { boot(); } if (loggedIn() && loaded) { applyCrowns(); } }, 8000);
     boot();
   }
   if (window.__kmReady) { init(); } else { var tries = 0, w = setInterval(function () { tries++; if (window.__kmReady || tries > 200) { clearInterval(w); init(); } }, 100); }
@@ -21887,7 +21764,7 @@ startRefreshLoop();
     s = s.replace(/\s(xlink:)?href\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
     s = s.replace(/javascript:/gi, '').replace(/data:/gi, '');
     s = s.replace(/url\(\s*['"]?\s*(?!#)[^)]*\)/gi, 'none');
-    s = s.replace(/&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi, '&amp;');
+    s = s.replace(/&(?!(amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);)/gi, '&');
     m = /^\s*<svg\b[^>]*>/i.exec(s);
     if (!m) { return ''; }
     root = m[0]; rest = s.substring(m[0].length);
@@ -21968,12 +21845,10 @@ startRefreshLoop();
       if (!rec || (now() - (rec.ts || 0)) > TTL) { enqueue(k); }
     }
   }
-  var avatarScanMs = 900;
-  try { var avatarCfg = JSON.parse(lsGet('km_cfg', 'null')); if (avatarCfg && avatarCfg.perf) { avatarScanMs = 5000; } } catch (eScanCfg) {}
-  setInterval(scanAv, avatarScanMs);
+  setInterval(scanAv, 900);
 
   var AV = { desc: '', cols: '', pending: '', busy: false, last: 0, stat: '' };
-  function avBanned() { return false; }
+  function avBanned() { try { return !!(myFeatureBans && myFeatureBans.hackergpt); } catch (e) { return false; } }
   function avPrompt(desc, cols) {
     var pre = '';
     try { pre = hackerGptPersonaPreamble(); } catch (e) { pre = 'You are HackerGPT. '; }
@@ -22242,5 +22117,5 @@ startRefreshLoop();
   setInterval(function () { if (!HOL.preview) { applyHoliday(); } }, 5 * 60 * 1000);
 })();
 
-</script>
+</script><div id="kcDecoTL" class="kcDeco"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56"><path d="M4 8Q14 -2 26 8Q15 15 4 8Z" fill="#2e9e4f" stroke="#1b6b34" stroke-width="1"></path><path d="M10 14Q16 2 30 4Q26 16 10 14Z" fill="#3aae5e" stroke="#1b6b34" stroke-width="1"></path><circle cx="12" cy="11" r="3.4" fill="#d62828" stroke="#8f1717"></circle><circle cx="17" cy="14" r="3.4" fill="#d62828" stroke="#8f1717"></circle><circle cx="9" cy="16" r="3.2" fill="#d62828" stroke="#8f1717"></circle></svg></div><div id="kcDecoTR" class="kcDeco"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56" width="56" height="56"><g transform="translate(56 0) scale(-1 1)"><path d="M4 8Q14 -2 26 8Q15 15 4 8Z" fill="#2e9e4f" stroke="#1b6b34" stroke-width="1"></path><path d="M10 14Q16 2 30 4Q26 16 10 14Z" fill="#3aae5e" stroke="#1b6b34" stroke-width="1"></path><circle cx="12" cy="11" r="3.4" fill="#d62828" stroke="#8f1717"></circle><circle cx="17" cy="14" r="3.4" fill="#d62828" stroke="#8f1717"></circle><circle cx="9" cy="16" r="3.2" fill="#d62828" stroke="#8f1717"></circle></g></svg></div><div id="kcLights"></div>
 </body></html>
