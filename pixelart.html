@@ -229,7 +229,7 @@
 
             var rgbState = { r: 0, g: 0, b: 0 };
             var B64_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
-            var SHORT_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Unambiguous uppercase/digits
+            var SHORT_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
 
             var paletteItems = [
                 { hex: "#000000", label: "BLK", text: "#ffffff" },
@@ -491,3 +491,586 @@
                     for (var x = 0; x <= canvas.width; x += CELL_PX) {
                         ctx.fillRect(x, 0, 1, canvas.height);
                     }
+                    for (var y = 0; y <= canvas.height; y += CELL_PX) {
+                        ctx.fillRect(0, y, canvas.width, 1);
+                    }
+                }
+            }
+
+            function updatePixelData(col, row, color) {
+                var key = col + "," + row;
+                if (color === "#ffffff") {
+                    delete drawnPixels[key];
+                } else {
+                    drawnPixels[key] = color.toLowerCase();
+                }
+                drawSingleCell(col, row, color);
+            }
+
+            function floodFill(startCol, startRow, targetColor, fillColor) {
+                if (targetColor === fillColor) return;
+
+                var queue = [[startCol, startRow]];
+                var visited = {};
+                var count = 0;
+                var MAX_CELLS = 4096;
+
+                while (queue.length > 0 && count < MAX_CELLS) {
+                    var current = queue.shift();
+                    var cc = current[0];
+                    var cr = current[1];
+                    var key = cc + "," + cr;
+
+                    if (visited[key]) continue;
+                    visited[key] = true;
+
+                    if (cc < 0 || cc >= gridCols || cr < 0 || cr >= gridRows) continue;
+
+                    var cellColor = drawnPixels[key] || "#ffffff";
+                    if (cellColor === targetColor) {
+                        updatePixelData(cc, cr, fillColor);
+                        count++;
+                        queue.push([cc + 1, cr]);
+                        queue.push([cc - 1, cr]);
+                        queue.push([cc, cr + 1]);
+                        queue.push([cc, cr - 1]);
+                    }
+                }
+            }
+
+            function processInput(clientX, clientY) {
+                var rect = canvas.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+
+                var scaleX = canvas.width / rect.width;
+                var scaleY = canvas.height / rect.height;
+
+                var rawX = (clientX - rect.left) * scaleX;
+                var rawY = (clientY - rect.top) * scaleY;
+
+                if (rawX < 0 || rawX >= canvas.width || rawY < 0 || rawY >= canvas.height) return;
+
+                var col = Math.floor(rawX / CELL_PX);
+                var row = Math.floor(rawY / CELL_PX);
+                var activeColor = isEraser ? "#ffffff" : currentColor;
+
+                if (isFillMode) {
+                    var targetColor = drawnPixels[col + "," + row] || "#ffffff";
+                    floodFill(col, row, targetColor, activeColor);
+                    isFillMode = false;
+                    setActiveButton(currentColorIndex >= 0 ? swatchEls[currentColorIndex] : null);
+                } else {
+                    var existing = drawnPixels[col + "," + row] || "#ffffff";
+                    if (existing !== activeColor) {
+                        updatePixelData(col, row, activeColor);
+                    }
+                }
+            }
+
+            // Mouse & Touch Drawing Handlers
+            canvas.onmousedown = function(e) {
+                isDrawing = true;
+                processInput(e.clientX, e.clientY);
+            };
+            canvas.onmousemove = function(e) {
+                if (isDrawing && !isFillMode) {
+                    processInput(e.clientX, e.clientY);
+                }
+            };
+            window.onmouseup = function() {
+                isDrawing = false;
+            };
+
+            canvas.ontouchstart = function(e) {
+                if (e.preventDefault) e.preventDefault();
+                isDrawing = true;
+                var touch = e.touches[0] || e.changedTouches[0];
+                processInput(touch.clientX, touch.clientY);
+            };
+            canvas.ontouchmove = function(e) {
+                if (e.preventDefault) e.preventDefault();
+                if (isDrawing && !isFillMode) {
+                    var touch = e.touches[0] || e.changedTouches[0];
+                    processInput(touch.clientX, touch.clientY);
+                }
+            };
+            canvas.ontouchend = function() {
+                isDrawing = false;
+            };
+
+            document.getElementById("btn-clear").onclick = function() {
+                drawnPixels = {};
+                fullRedraw();
+                setStatus("Canvas cleared.");
+            };
+
+            document.getElementById("btn-export").onclick = function() {
+                try {
+                    var link = document.createElement("a");
+                    link.download = "pixel-art.png";
+                    link.href = canvas.toDataURL("image/png");
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    setStatus("Exported PNG.");
+                } catch (e) {
+                    setStatus("PNG download blocked by browser.");
+                }
+            };
+
+            // --- Persistent Accounts ---
+            function getAccounts() {
+                try {
+                    var raw = localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+                    return raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                    return {};
+                }
+            }
+
+            function saveAccounts(data) {
+                try {
+                    localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(data));
+                    return true;
+                } catch (e) {
+                    setStatus("Error: Browser storage disabled or full.");
+                    return false;
+                }
+            }
+
+            function saveActiveSession(username) {
+                try {
+                    if (username) {
+                        localStorage.setItem(SESSION_STORAGE_KEY, username);
+                    } else {
+                        localStorage.removeItem(SESSION_STORAGE_KEY);
+                    }
+                } catch (e) {}
+            }
+
+            function applyLoggedInUI(username) {
+                currentUser = username;
+                document.getElementById("auth-logged-out").style.display = "none";
+                document.getElementById("auth-logged-in").style.display = "block";
+                document.getElementById("user-label").innerHTML = "User: " + escapeHtml(username) + " ";
+                refreshSavedDropdown();
+            }
+
+            function restoreSavedSession() {
+                try {
+                    var savedUser = localStorage.getItem(SESSION_STORAGE_KEY);
+                    if (savedUser) {
+                        var accounts = getAccounts();
+                        if (accounts[savedUser]) {
+                            applyLoggedInUI(savedUser);
+                            setStatus("Logged in as " + escapeHtml(savedUser));
+                            return;
+                        } else {
+                            saveActiveSession(null);
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            document.getElementById("btn-signup").onclick = function() {
+                var u = document.getElementById("username").value.replace(/^\s+|\s+$/g, "");
+                var p = document.getElementById("password").value.replace(/^\s+|\s+$/g, "");
+                if (!u || !p) {
+                    setStatus("Enter username and password.");
+                    return;
+                }
+                var accounts = getAccounts();
+                if (accounts[u]) {
+                    setStatus("Username taken.");
+                    return;
+                }
+                accounts[u] = { password: p, drawings: {} };
+                if (saveAccounts(accounts)) {
+                    saveActiveSession(u);
+                    applyLoggedInUI(u);
+                    document.getElementById("password").value = "";
+                    setStatus("Account created & logged in as " + escapeHtml(u));
+                    initCanvasSize();
+                }
+            };
+
+            document.getElementById("btn-login").onclick = function() {
+                var u = document.getElementById("username").value.replace(/^\s+|\s+$/g, "");
+                var p = document.getElementById("password").value.replace(/^\s+|\s+$/g, "");
+                var accounts = getAccounts();
+
+                if (accounts[u] && accounts[u].password === p) {
+                    saveActiveSession(u);
+                    applyLoggedInUI(u);
+                    document.getElementById("password").value = "";
+                    setStatus("Logged in as " + escapeHtml(u));
+                    initCanvasSize();
+                } else {
+                    setStatus("Invalid login.");
+                }
+            };
+
+            document.getElementById("btn-logout").onclick = function() {
+                currentUser = null;
+                saveActiveSession(null);
+                document.getElementById("auth-logged-out").style.display = "block";
+                document.getElementById("auth-logged-in").style.display = "none";
+                setStatus("Logged out.");
+                refreshSavedDropdown();
+                initCanvasSize();
+            };
+
+            function refreshSavedDropdown() {
+                var sel = document.getElementById("saved-list");
+                sel.innerHTML = '<option value="">-- Saved --</option>';
+                if (!currentUser) return;
+
+                var accounts = getAccounts();
+                var list = (accounts[currentUser] && accounts[currentUser].drawings) ? accounts[currentUser].drawings : {};
+                for (var name in list) {
+                    if (list.hasOwnProperty(name)) {
+                        var opt = document.createElement("option");
+                        opt.value = name;
+                        opt.innerHTML = escapeHtml(name);
+                        sel.appendChild(opt);
+                    }
+                }
+            }
+
+            document.getElementById("btn-save").onclick = function() {
+                if (!currentUser) {
+                    setStatus("Log in first to save.");
+                    return;
+                }
+                var title = document.getElementById("art-title").value.replace(/^\s+|\s+$/g, "");
+                if (!title) {
+                    setStatus("Enter a title in the Title box.");
+                    return;
+                }
+                var accounts = getAccounts();
+                accounts[currentUser].drawings[title] = drawnPixels;
+                if (saveAccounts(accounts)) {
+                    setStatus("Saved: " + escapeHtml(title));
+                    refreshSavedDropdown();
+                }
+            };
+
+            document.getElementById("btn-load").onclick = function() {
+                if (!currentUser) {
+                    setStatus("Log in first to load.");
+                    return;
+                }
+                var name = document.getElementById("saved-list").value;
+                if (!name) {
+                    setStatus("Select a drawing from the list.");
+                    return;
+                }
+                var accounts = getAccounts();
+                var saved = accounts[currentUser].drawings[name];
+                if (saved) {
+                    drawnPixels = normalizePixelMap(JSON.parse(JSON.stringify(saved)));
+                    ensureGridFits(drawnPixels);
+                    fullRedraw();
+                    setStatus("Loaded: " + escapeHtml(name));
+                }
+            };
+
+            function normalizePixelMap(obj) {
+                var out = {};
+                for (var key in obj) {
+                    if (obj.hasOwnProperty(key)) {
+                        var parts = key.split(",");
+                        var x = parseInt(parts[0], 10);
+                        var y = parseInt(parts[1], 10);
+                        if (x >= 64 || y >= 64) {
+                            x = Math.floor(x / 24);
+                            y = Math.floor(y / 24);
+                        }
+                        out[x + "," + y] = obj[key];
+                    }
+                }
+                return out;
+            }
+
+            function ensureGridFits(pixelsObj) {
+                for (var key in pixelsObj) {
+                    if (pixelsObj.hasOwnProperty(key)) {
+                        var parts = key.split(",");
+                        var c = parseInt(parts[0], 10);
+                        var r = parseInt(parts[1], 10);
+                        if (c >= gridCols || r >= gridRows) {
+                            densityIndex = 1;
+                            document.getElementById("btn-density").innerHTML = "Pixel: Tiny";
+                            initCanvasSize();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // --- 5-Digit Short Codes (30-Day Expiration, Zero Duplicates) ---
+            function getActiveShortCodes() {
+                var store = {};
+                try {
+                    var raw = localStorage.getItem(SHORT_CODES_KEY);
+                    if (raw) store = JSON.parse(raw);
+                } catch (e) {
+                    return {};
+                }
+
+                var now = (new Date()).getTime();
+                var cleaned = {};
+                var changed = false;
+
+                for (var code in store) {
+                    if (store.hasOwnProperty(code)) {
+                        var entry = store[code];
+                        if (entry && entry.expiresAt && entry.expiresAt > now) {
+                            cleaned[code] = entry;
+                        } else {
+                            changed = true;
+                        }
+                    }
+                }
+
+                if (changed) {
+                    saveShortCodes(cleaned);
+                }
+                return cleaned;
+            }
+
+            function saveShortCodes(storeObj) {
+                try {
+                    localStorage.setItem(SHORT_CODES_KEY, JSON.stringify(storeObj));
+                    return true;
+                } catch (e) {
+                    setStatus("Storage full: could not save 5-digit code.");
+                    return false;
+                }
+            }
+
+            function generateUnique5DigitCode(existingStore) {
+                for (var attempt = 0; attempt < 500; attempt++) {
+                    var code = "";
+                    for (var i = 0; i < 5; i++) {
+                        var idx = Math.floor(Math.random() * SHORT_CHARS.length);
+                        code += SHORT_CHARS.charAt(idx);
+                    }
+                    if (!existingStore.hasOwnProperty(code)) {
+                        return code;
+                    }
+                }
+                return null;
+            }
+
+            document.getElementById("btn-short-code").onclick = function() {
+                var packed = encodeCompactArt(drawnPixels);
+                if (!packed) {
+                    setStatus("Draw something first!");
+                    return;
+                }
+
+                var store = getActiveShortCodes();
+                var code = generateUnique5DigitCode(store);
+                if (!code) {
+                    setStatus("Could not generate unique code.");
+                    return;
+                }
+
+                store[code] = {
+                    data: packed,
+                    expiresAt: (new Date()).getTime() + THIRTY_DAYS_MS
+                };
+
+                if (saveShortCodes(store)) {
+                    var urlBox = document.getElementById("share-url");
+                    urlBox.value = code;
+                    urlBox.focus();
+                    urlBox.select();
+                    setStatus("5-Digit Code: " + code + " (valid 30 days)");
+                }
+            };
+
+            // --- Compact Base-64 Cross-Device Web URL Encoding ---
+            function findPresetIndex(hex) {
+                var target = hex.toLowerCase();
+                for (var i = 0; i < paletteItems.length; i++) {
+                    if (paletteItems[i].hex === target) return i;
+                }
+                return -1;
+            }
+
+            function encodeCompactArt(pixelsObj) {
+                var groups = {};
+                var hasAny = false;
+
+                for (var key in pixelsObj) {
+                    if (pixelsObj.hasOwnProperty(key)) {
+                        var parts = key.split(",");
+                        var col = Math.max(0, Math.min(63, parseInt(parts[0], 10)));
+                        var row = Math.max(0, Math.min(63, parseInt(parts[1], 10)));
+                        var color = pixelsObj[key].toLowerCase();
+
+                        if (!groups[color]) groups[color] = "";
+                        groups[color] += B64_CHARS.charAt(col) + B64_CHARS.charAt(row);
+                        hasAny = true;
+                    }
+                }
+
+                if (!hasAny) return "";
+
+                var chunks = [];
+                for (var hex in groups) {
+                    if (groups.hasOwnProperty(hex)) {
+                        var presetIdx = findPresetIndex(hex);
+                        var colorToken = (presetIdx !== -1)
+                            ? B64_CHARS.charAt(presetIdx)
+                            : hex.replace("#", "");
+                        chunks.push(colorToken + ":" + groups[hex]);
+                    }
+                }
+                return chunks.join(".");
+            }
+
+            function decodeCompactArt(rawInput) {
+                var code = rawInput.replace(/^\s+|\s+$/g, "");
+                if (code.indexOf("#") !== -1) {
+                    code = code.split("#")[1];
+                }
+                if (!code) return null;
+
+                var result = {};
+
+                if (code.indexOf(":") !== -1) {
+                    var parts = code.split(".");
+                    for (var i = 0; i < parts.length; i++) {
+                        var pair = parts[i].split(":");
+                        if (pair.length !== 2 || pair[1].length < 2) continue;
+
+                        var token = pair[0];
+                        var coords = pair[1];
+                        var hex = "";
+
+                        if (token.length === 1) {
+                            var idx = B64_CHARS.indexOf(token);
+                            if (idx === -1 || !paletteItems[idx]) continue;
+                            hex = paletteItems[idx].hex;
+                        } else if (/^[0-9a-fA-F]{6}$/.test(token)) {
+                            hex = "#" + token.toLowerCase();
+                        } else {
+                            continue;
+                        }
+
+                        for (var j = 0; j + 1 < coords.length; j += 2) {
+                            var col = B64_CHARS.indexOf(coords.charAt(j));
+                            var row = B64_CHARS.indexOf(coords.charAt(j + 1));
+                            if (col >= 0 && row >= 0) {
+                                result[col + "," + row] = hex;
+                            }
+                        }
+                    }
+                    return result;
+                }
+
+                return null;
+            }
+
+            document.getElementById("btn-web-link").onclick = function() {
+                var shortCode = encodeCompactArt(drawnPixels);
+                if (!shortCode) {
+                    setStatus("Draw something first!");
+                    return;
+                }
+                var baseUrl = window.location.href.split("#")[0].split("?")[0];
+                var fullUrl = baseUrl + "#" + shortCode;
+                var urlBox = document.getElementById("share-url");
+                urlBox.value = fullUrl;
+                urlBox.focus();
+                urlBox.select();
+                setStatus("Web URL generated in box!");
+            };
+
+            document.getElementById("btn-load-code").onclick = function() {
+                var val = document.getElementById("share-url").value.replace(/^\s+|\s+$/g, "");
+                if (!val) {
+                    setStatus("Enter a 5-digit code or Web URL first.");
+                    return;
+                }
+
+                // 1. Check if input is a 5-digit code (or URL ending in #5DIGIT)
+                var candidate = val.indexOf("#") !== -1 ? val.split("#")[1] : val;
+                var upperCandidate = candidate.toUpperCase();
+                if (/^[2-9A-HJ-NP-Z]{5}$/.test(upperCandidate)) {
+                    var store = getActiveShortCodes();
+                    if (store[upperCandidate]) {
+                        var fromStore = decodeCompactArt(store[upperCandidate].data);
+                        if (fromStore && Object.keys(fromStore).length > 0) {
+                            drawnPixels = fromStore;
+                            ensureGridFits(drawnPixels);
+                            fullRedraw();
+                            var daysLeft = Math.ceil((store[upperCandidate].expiresAt - (new Date()).getTime()) / (24 * 60 * 60 * 1000));
+                            setStatus("Loaded code " + upperCandidate + " (" + daysLeft + "d left)");
+                            return;
+                        }
+                    }
+                    setStatus("Code not found or expired (30-day limit).");
+                    return;
+                }
+
+                // 2. Otherwise decode as full Web URL / hash
+                var decoded = decodeCompactArt(val);
+                if (decoded && Object.keys(decoded).length > 0) {
+                    drawnPixels = decoded;
+                    ensureGridFits(drawnPixels);
+                    fullRedraw();
+                    setStatus("Loaded art from Web URL!");
+                } else {
+                    setStatus("Invalid code or URL.");
+                }
+            };
+
+            function checkUrlArt() {
+                var hash = window.location.hash;
+                if (hash && hash.length > 1) {
+                    var rawHash = hash.substring(1);
+                    var upperHash = rawHash.toUpperCase();
+                    if (/^[2-9A-HJ-NP-Z]{5}$/.test(upperHash)) {
+                        var store = getActiveShortCodes();
+                        if (store[upperHash]) {
+                            var fromStore = decodeCompactArt(store[upperHash].data);
+                            if (fromStore && Object.keys(fromStore).length > 0) {
+                                drawnPixels = fromStore;
+                                ensureGridFits(drawnPixels);
+                                fullRedraw();
+                                setStatus("Loaded code " + upperHash + "!");
+                                return;
+                            }
+                        }
+                    }
+                    var decoded = decodeCompactArt(hash);
+                    if (decoded && Object.keys(decoded).length > 0) {
+                        drawnPixels = decoded;
+                        ensureGridFits(drawnPixels);
+                        fullRedraw();
+                        setStatus("Loaded shared art!");
+                        return;
+                    }
+                }
+            }
+
+            // Initialize
+            restoreSavedSession();
+            getActiveShortCodes(); // Purge any codes older than 30 days on startup
+            fullRedraw();
+            initCanvasSize();
+            checkUrlArt();
+            window.onresize = initCanvasSize;
+            window.onhashchange = checkUrlArt;
+            window.onload = function() {
+                initCanvasSize();
+                checkUrlArt();
+            };
+        })();
+    </script>
+</body>
+</html>
