@@ -221,6 +221,11 @@ function kaShowAccount(){
  '<button class="b" data-a="kahash">View password hash</button>');
 }
 
+function kaEmailKey(value){
+ var e=String(value||"").replace(/^\s+|\s+$/g,"").toLowerCase();
+ if(e && e.indexOf("@")<0)e+="@chat.com";
+ return e;
+}
 function kaLoadChats(){
  if(!kaAccount)return;
  M('<button class="b" data-a="kaaccountback">Back to account</button><h2>Chats</h2><div id="kachatlist">Loading...</div>');
@@ -232,7 +237,7 @@ function kaLoadChats(){
    us=det.users||[];
    if(!(us instanceof Array)){var arr=[],uk;for(uk in us)if(us.hasOwnProperty(uk))arr.push(us[uk]);us=arr}
    var match=false;
-   for(i=0;i<us.length;i++)if(String(us[i]).toLowerCase()==kaAccount.email.toLowerCase())match=true;
+   for(i=0;i<us.length;i++)if(kaEmailKey(us[i])==kaEmailKey(kaAccount.email))match=true;
    if(!match)continue;
    name=det.name||det.title||det.chatName||det.roomName||"Unnamed chat";
    found.push({id:k,name:String(name)});
