@@ -10840,6 +10840,18 @@ m.email==
 myEmail()
 );
 
+var currentUser =
+m.email &&
+users[clean(String(m.email).toLowerCase())];
+
+var displayName =
+currentUser &&
+currentUser.username
+?
+String(currentUser.username)
+:
+String(m.name||m.username||"");
+
 if(isMine){
 
 div.className +=
@@ -10866,8 +10878,8 @@ colors were saved but never applied to the message boxes,
 which is why picking a color appeared to do nothing. */
 
 var pickedColor =
-(userColors[m.name] && COLOR_MAP[userColors[m.name]])
-? COLOR_MAP[userColors[m.name]]
+(userColors[displayName] && COLOR_MAP[userColors[displayName]])
+? COLOR_MAP[userColors[displayName]]
 : (
 isMine
 ? COLOR_MAP[myMsgColor]
@@ -11008,7 +11020,7 @@ startReply(id,name,snippet);
 
 })(
 m._key||"",
-m.name,
+displayName,
 (m.text||"").substring(0,60)
 );
 
@@ -11030,7 +11042,7 @@ replyPreviewHtml +
 
 +
 
-safe(m.name)
+safe(displayName)
 
 +
 
