@@ -8847,6 +8847,77 @@ xhr.send();
 
 }
 
+/* Keep the active session in sync with admin profile changes. The full
+   users list is intentionally throttled, so check only this account often
+   enough for a username override to appear without requiring a re-login. */
+function syncCurrentUsername(){
+
+var email = myEmail();
+
+if(!email)
+return;
+
+var xhr =
+new XMLHttpRequest();
+
+xhr.onreadystatechange =
+function(){
+
+if(
+xhr.readyState==4
+&&
+xhr.status==200
+){
+
+var data =
+safeParseJSON(
+xhr.responseText,
+{}
+);
+
+var remote =
+data &&
+typeof data=="object" &&
+data.username!=null
+?
+String(data.username)
+:
+"";
+
+if(
+remote
+&&
+remote!=document.getElementById("username").value
+){
+
+document.getElementById("username").value =
+toTitleCase(remote);
+
+if(users[clean(email)])
+users[clean(email)].username = remote;
+
+saveLocal();
+updateProfile();
+
+}
+
+}
+
+};
+
+xhr.open(
+"GET",
+DATABASE+
+"/users/"+
+clean(email)+
+".json",
+true
+);
+
+xhr.send();
+
+}
+
 function loadImposterFlags(){
 
 var xhr =
@@ -19110,6 +19181,13 @@ try{ syncTimeOnChatToFirebase(0); }catch(e){}
 updateProfile();
 
 loadUsers();
+
+syncCurrentUsername();
+
+setInterval(
+syncCurrentUsername,
+5000
+);
 
 loadChats();
 
