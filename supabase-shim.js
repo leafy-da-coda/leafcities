@@ -50,6 +50,16 @@
     var out,k,i;
     if (a === null || a === undefined) return b;
     if (b === null || b === undefined) return a;
+    if (a instanceof Array && b instanceof Array) {
+      out=[];
+      for(i=0;i<a.length;i++) if(a[i]!==null && a[i]!==undefined) out.push(a[i]);
+      for(i=0;i<b.length;i++) if(b[i]!==null && b[i]!==undefined) {
+        var duplicate=false;
+        for(k=0;k<out.length;k++) if(JSON.stringify(out[k])===JSON.stringify(b[i])) { duplicate=true; break; }
+        if(!duplicate) out.push(b[i]);
+      }
+      return out;
+    }
     if (typeof a !== "object" || typeof b !== "object" || a instanceof Array || b instanceof Array) return a;
     out={}; for(k in b) if(hasOwn(b,k)) out[k]=b[k];
     for(k in a) if(hasOwn(a,k)) out[k]=hasOwn(out,k)?merge(a[k],out[k]):a[k];
