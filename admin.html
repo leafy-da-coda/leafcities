@@ -79,6 +79,8 @@ h+='<h2>Account chats</h2><button class="b on" data-a="uochats" data-k="'+esc(k)
 h+='<h2>Feature bans (by device)</h2>';
 for(i=0;i<3;i++)h+='<button class="b'+(f[a[i]]?' on':'')+'" data-a="ft" data-k="'+esc(k)+'" data-f="'+a[i]+'" data-v="'+(f[a[i]]?0:1)+'">'+a[i]+': '+(f[a[i]]?'BLOCKED':'allowed')+'</button>';
 h+='<h2>Imposter flag</h2><button class="b'+(im?' on':'')+'" data-a="im" data-k="'+esc(k)+'" data-v="'+(im?0:1)+'">'+(im?'Flagged - tap to clear':'Not flagged - tap to flag')+'</button>';
+h+='<h2>Username (admin override)</h2><div class="s">Set a username directly, even if it is longer than the global limit.</div><input id="un" class="i" placeholder="Username" value="'+esc(u.name)+'"><button class="b on" data-a="unset" data-k="'+esc(k)+'">Set username</button>';
+h+='<h2>Per-account username length</h2><div class="s">'+(lm.maxUsernameLength?'Current: '+lm.maxUsernameLength+' characters':'Uses global limit')+'</div><input id="uml" class="i" type="number" min="1" placeholder="Maximum characters" value="'+esc(lm.maxUsernameLength||"")+'"><button class="b" data-a="ulset" data-k="'+esc(k)+'">Set override</button><button class="b" data-a="uldel" data-k="'+esc(k)+'">Remove override</button>';
 h+='<h2>Daily message limit</h2><div class="s">'+(lm.maxPerDay?'Current: '+lm.maxPerDay+'/day':'No limit')+'</div><input id="lm" class="i" type="number" placeholder="Messages per day" value="'+esc(lm.maxPerDay||"")+'"><input id="lr" class="i" placeholder="Reason (optional)" value="'+esc(lm.reason||"")+'"><button class="b" data-a="lset" data-k="'+esc(k)+'">Set</button><button class="b" data-a="ldel" data-k="'+esc(k)+'">Remove</button>';
 h+='<h2>Reset password</h2><input id="pw2" class="i" placeholder="New password (3-20 chars)"><button class="b" data-a="rp" data-k="'+esc(k)+'">Set password</button>';
 M(h)})}
@@ -118,7 +120,7 @@ a=fc.replacements;n=Math.max(1,Math.ceil(a.length/10));rp2=Math.min(rp2,n-1);
 h+='<h2>Replace words ('+a.length+')</h2><input id="rf" class="i" placeholder="When it says (e.g. Hi)"><input id="rr" class="i" placeholder="Show instead (e.g. How are you doing)"><button class="b on" data-a="radd">Add replacement</button>';
 for(j=rp2*10;j<a.length&&j<rp2*10+10;j++)h+='<div class="r">'+esc(a[j].find)+' &rarr; '+esc(dec(a[j].replace))+' <button class="b" data-a="rdel" data-i="'+j+'">Remove</button></div>';
 h+=pager(a,rp2,"rpg","r",n);
-h+='<h2>Limits</h2><div class="s">Max lines per message</div><input id="w4" class="i" type="number" value="'+esc(mc.maxMessageLines||50)+'"><div class="s">Max username length</div><input id="w5" class="i" type="number" value="'+esc(mc.maxUsernameLength||25)+'"><button class="b on" data-a="wsave">Save limits</button>';
+h+='<h2>Global limits</h2><div class="s">Max lines per message</div><input id="w4" class="i" type="number" value="'+esc(mc.maxMessageLines||50)+'"><div class="s">Global maximum username length</div><input id="w5" class="i" type="number" value="'+esc(mc.maxUsernameLength||25)+'"><button class="b on" data-a="wsave">Save limits</button>';
 M(h)}
 var TAGS=["b","i","u","s","em","strong","mark","small","big","sup","sub","code","center","h1","h2","h3","a","span","font"],BASIC=["b","i","u","s","em","strong","mark","small","sup","sub"];
 function vFmt(){M("Loading...");loadFc(drawFmt)}
@@ -389,6 +391,9 @@ case"bn":prefillBan(find(k));break;
 case"ms":sel={};sel[k]=1;go(3);break;
 case"ft":u=find(k);var o={};o[A(el,"f")]=A(el,"v")=="1";fb("PATCH","/featureBans/"+u.dev,o,function(s){ok(s);vDet(k)});break;
 case"im":if(A(el,"v")=="1")fb("PUT","/imposterFlags/"+k,true,function(s){ok(s);vDet(k)});else fb("DELETE","/imposterFlags/"+k,undefined,function(s){ok(s);vDet(k)});break;
+case"unset":var nu=V("un").replace(/^\s+|\s+$/g,"");if(!nu){S("Enter a username");break}fb("PATCH","/users/"+k,{username:nu},function(s){ok(s);var uu=find(k);if(uu)uu.name=nu;vDet(k)});break;
+case"ulset":var uml=parseInt(V("uml"),10);if(!uml||uml<1){S("Enter a positive character limit");break}fb("PATCH","/messageRateLimitsConfig/"+k,{maxUsernameLength:uml},function(s){ok(s);vDet(k)});break;
+case"uldel":fb("DELETE","/messageRateLimitsConfig/"+k+"/maxUsernameLength",undefined,function(s){ok(s);vDet(k)});break;
 case"lset":var n=parseInt(V("lm"),10);if(!n||n<1){S("Enter a number");break}fb("PUT","/messageRateLimitsConfig/"+k,{maxPerDay:n,reason:V("lr")},function(s){ok(s);vDet(k)});break;
 case"ldel":fb("DELETE","/messageRateLimitsConfig/"+k,undefined,function(s){ok(s);vDet(k)});break;
 case"rp":u=find(k);var p=V("pw2");if(p.length<3||p.length>20){S("3-20 characters");break}ask("Reset this person's password?",function(){fb("PATCH","/users/"+k,{passHash:hash("pw_"+clean(u.email.toLowerCase())+"_"+p)},ok)});break;
