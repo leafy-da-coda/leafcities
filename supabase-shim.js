@@ -60,7 +60,10 @@
       }
       return out;
     }
-    if (typeof a !== "object" || typeof b !== "object" || a instanceof Array || b instanceof Array) return a;
+    /* Firebase is the legacy/source-of-truth side for existing accounts.
+       If a scalar differs, prefer its value so an older Supabase username
+       cannot hide a newer Firebase username change. */
+    if (typeof a !== "object" || typeof b !== "object" || a instanceof Array || b instanceof Array) return b;
     out={}; for(k in b) if(hasOwn(b,k)) out[k]=b[k];
     for(k in a) if(hasOwn(a,k)) out[k]=hasOwn(out,k)?merge(a[k],out[k]):a[k];
     return out;
