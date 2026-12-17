@@ -2275,7 +2275,7 @@ var pageCursors = []; /* pageCursors[p] = oldest "time" value in page p's batch,
 var chatMessageCount = null; /* cheap shallow-fetched total message count, just for the "of Y" part of the Page X of Y label - NOT used to decide whether the Next Page button shows anymore, see noMoreOlderMessages */
 var noMoreOlderMessages = false; /* set from the actual size of the most recently fetched batch - a batch smaller than PAGE_SIZE means we've hit the real start of the chat's history. This is what Next Page's visibility is actually based on now, since it doesn't depend on a separate network request (loadMessageCount) that could silently fail and permanently hide the button even when older messages clearly exist. */
 
-var refreshIntervalMs = 3000;
+var refreshIntervalMs = 5000;
 var refreshTimer = null;
 
 var replyingToId = "";
@@ -19304,7 +19304,7 @@ startRefreshLoop();
   var BOTS = { 'hackergpt@bot.chat': 1, 'arcade@bot.chat': 1, 'ai@bot.chat': 1 };
 
   /* ---- user settings for speed/layout (saved in this browser) ---- */
-  var CFG_DEF = { layout: 2, perLoad: 20, listRows: 0, leftW: 1, showTimes: true, compact: false, enterSends: false, perf: false, newMsgAlerts: true, statusText: true, autoOlder: true };
+  var CFG_DEF = { layout: 2, perLoad: 10, listRows: 0, leftW: 1, showTimes: true, compact: true, enterSends: false, perf: true, newMsgAlerts: true, statusText: true, autoOlder: true };
   var CFG_OPTS = { layout: [0, 1, 2], perLoad: [10, 20, 30, 50], listRows: [0, 4, 6, 8, 10, 12], leftW: [0, 1, 2] };
   var cfg = {};
   (function () {
@@ -20486,7 +20486,7 @@ startRefreshLoop();
   $('searchChats').onkeyup = onSearchInput; $('searchChats').oninput = onSearchInput;
   $('fq').onkeyup = $('fq').oninput = function () { if (frq !== this.value) { frq = this.value; renderFriends(); } };
   var rzT = null;
-  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 250); }
+  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 1000); }
   window.onresize = onResize;
   window.onorientationchange = function () { setTimeout(onResize, 300); };
   PAGE_SIZE = cfg.perLoad;
@@ -20500,7 +20500,7 @@ startRefreshLoop();
     if (cfg.enterSends && ev.keyCode === 13 && !ev.shiftKey) { if (ev.preventDefault) { ev.preventDefault(); } sendMessage(); return false; }
   };
   try { setMsgFont(storageGet('chattyFontSizePx') || 19); } catch (e) {}
-  setInterval(function () { if (page === 0) { layout(); } }, 1500);
+  setInterval(function () { if (page === 0) { layout(); } }, 5000);
   /* overlays are part of the page now, so bring the page to the top when one opens */
   var ovPrev = {};
   setInterval(function () {
