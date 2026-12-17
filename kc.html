@@ -8865,7 +8865,8 @@ renderMessagePage();
 xhr.open(
 "GET",
 DATABASE +
-"/users.json",
+"/users.json?ts="+
+new Date().getTime(),
 true
 );
 
@@ -8937,7 +8938,8 @@ xhr.open(
 DATABASE+
 "/users/"+
 clean(email)+
-".json",
+".json?ts="+
+new Date().getTime(),
 true
 );
 
