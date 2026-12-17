@@ -9099,7 +9099,14 @@ for(var id in data){
 
 var c = data[id];
 if(!c || typeof c!="object") continue;
+var originalChatUsers = c.users instanceof Array ? c.users.slice(0) : null;
 if(c.users instanceof Array) c.users = normalizeChatUsers(c.users);
+if(originalChatUsers && JSON.stringify(originalChatUsers)!=JSON.stringify(c.users)){
+  var fuseXhr=new XMLHttpRequest();
+  fuseXhr.open("PATCH",DATABASE+"/chatinfo/"+id+".json",true);
+  fuseXhr.setRequestHeader("Content-Type","application/json");
+  fuseXhr.send(JSON.stringify({users:c.users}));
+}
 
 /* myEmail() returns the bare "@chat.com" when the email
 field is empty - that's not a real, unique identity, it's
