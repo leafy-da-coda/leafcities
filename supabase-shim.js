@@ -388,5 +388,21 @@
   }
 
   window.XMLHttpRequest = FakeXHR;
-  window.__sbShim = { flatten: flatten, build: build, pushId: pushId, selectedMode: selectedMode, refreshSharedChatMode: refreshSharedChatMode };
+  window.__sbShim = {
+    flatten: flatten,
+    build: build,
+    pushId: pushId,
+    selectedMode: selectedMode,
+    refreshSharedChatMode: refreshSharedChatMode,
+    /* Admin panel API: always bypass the chat selector and use BOTH stores. */
+    panelRequest: function (method, path, body, timeout, cb) {
+      var url = SB_URL + "/" + String(path || "").replace(/^\/+/, "");
+      method = String(method || "GET").toUpperCase();
+      if (method === "GET") {
+        dualRead(url, timeout || 15000, cb);
+      } else {
+        dualWrite(method, url, body === undefined ? undefined : JSON.stringify(body), timeout || 15000, cb);
+      }
+    }
+  };
 })();
