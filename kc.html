@@ -8832,6 +8832,25 @@ data = {};
 
 users = data;
 
+var current =
+users[clean(myEmail())];
+
+if(
+current
+&&
+current.username
+&&
+current.username!=document.getElementById("username").value
+){
+
+document.getElementById("username").value =
+toTitleCase(String(current.username));
+
+saveLocal();
+updateProfile();
+
+}
+
 }
 
 };
@@ -19771,7 +19790,7 @@ startRefreshLoop();
     if (cfg.perf && ((++tickN) % 2)) { return; }
     if (page === 0) { loadMessages(); }
     if (gate('chats', 8000 * p)) { loadChats(); }
-    if (gate('users', 60000 * p)) { loadUsers(); }
+    if (gate('users', 5000 * p)) { loadUsers(); }
     if (gate('presence', 15000 * p)) { loadPresence(); }
     if (gate('imposter', 45000 * p)) { loadImposterFlags(); }
     if (gate('alerts', 30000 * p)) { loadAlerts(); }
