@@ -4,8 +4,9 @@
    Load this BEFORE everything else (first thing in <head>). ES5 only.
    Requests to any other host (ipify, LLM7, fonts, the page itself...) pass straight through. */
 (function () {
-  var SB_URL = "https://resewcsxtppdriefjfsb.supabase.co";
-  var SB_KEY = "sb_publishable_jm47OE9Ccsg1qHVuMjHrxA_h-qDaZq8";   /* Project Settings > API: anon / publishable key */
+  var cfg = window.LEAFSONG_SUPABASE || {};
+  var SB_URL = String(cfg.url || "").replace(/\/$/, "");
+  var SB_KEY = String(cfg.anonKey || "");   /* publishable / anon key */
 
   var NativeXHR = window.XMLHttpRequest;
   var SV = "__SV_TS__";

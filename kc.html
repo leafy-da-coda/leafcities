@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head>
 <script src="leafsong-banner.js"></script>
+<script src="supabase-config.js"></script>
 <script src="supabase-shim.js"></script>
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
@@ -2236,8 +2237,7 @@ window.alert = function (m) { if (window.__kmNotify) { window.__kmNotify(String(
 /* DATABASE */
 
 /* @@INTEGRITY_REGION_START:database@@ */
-var DATABASE =
-"https://resewcsxtppdriefjfsb.supabase.co";
+var DATABASE = window.LEAFSONG_SUPABASE.url;
 /* @@INTEGRITY_REGION_END:database@@ */
 
 /* DATA */
