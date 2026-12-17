@@ -22,7 +22,7 @@ small,.s{font-size:13px;color:#444}
 /* ====== CHANGE THIS PASSCODE ====== */
 var PASS="apple";
 var DB=window.LEAFSONG_SUPABASE.url;
-var T=["Users","Bans","Words","Send","Chat","Recovery","Format","Kobo Admin"];
+var T=["Users","Bans","Words","Send","Chat","Recovery","Format","Kobo Admin","Chat Database"];
 var tab=0,users=[],sel={},q="",pg=0,PER=12,qt=null,bl=[],msgs=[];
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
@@ -51,11 +51,13 @@ var HELP=[
 '<b>Send</b><br><b>Messages on/off:</b> Pause stops everyone from sending until the timer ends or you tap Resume. Pausing asks you to type ok first.<br><b>Red notice:</b> a dismissable alert inside the chat app. Send to selected goes to the people you picked in Users; Send to everyone goes to all (asks for ok). Clear everyone notices removes the old ones.<br><b>Post as Admin:</b> type a chat id (group for the main chat) and a message.',
 '<b>Chat</b><br>Type a chat id (group is the main chat) and tap <b>Load latest 20</b>. <b>Delete</b> removes a message (asks for ok). <b>Ban sender</b> opens the Bans tab with that person filled in.',
 '<b>Recovery</b><br>People who forgot their password send a request from the sign-in screen. <b>Approve</b> sets the new password they asked for; <b>Deny</b> rejects it. Only approve if you know it is really them.',
-'<b>Format</b><br>Controls what formatting people can put in messages. Tap a tag to switch it on or off; <b>Block all tags</b> turns them all off. <b>a</b> needs an https link, <b>span</b> and <b>font</b> only allow colours. Dangerous tags (script, style, img, iframe, forms) cannot be turned on from here. <b>Typed emoji codes</b> lets people type codes like &amp;#128512; to show emoji.'];
+'<b>Format</b><br>Controls what formatting people can put in messages. Tap a tag to switch it on or off; <b>Block all tags</b> turns them all off. <b>a</b> needs an https link, <b>span</b> and <b>font</b> only allow colours. Dangerous tags (script, style, img, iframe, forms) cannot be turned on from here. <b>Typed emoji codes</b> lets people type codes like &amp;#128512; to show emoji.',
+'<b>Kobo Admin</b><br>Additional account and Kobo administration tools.',
+'<b>Chat Database</b><br>Choose which database the <b>/kc chat</b> uses. This setting does not change the admin panel database. In Both mode, the chat reads from both databases and writes to both. Reload /kc after changing the setting.'];
 function drawHelp(n){$("help").innerHTML='<button class="b" data-a="help">Help</button><div id="hp" class="hb" style="display:none">'+HELP[n]+'</div>'}
 var pend=null;
 function ask(m,fn){pend=fn;$("cft").innerHTML=esc(m);$("cfi").value="";$("cfe").innerHTML="";$("cf").style.display="block";try{window.scrollTo(0,0)}catch(e){}}
-function go(n){tab=n;drawTabs();drawHelp(n);[vUsers,vBans,vWords,vSend,vChat,vRec,vFmt,vKoboAdmin][n]();try{window.scrollTo(0,0)}catch(e){}}
+function go(n){tab=n;drawTabs();drawHelp(n);[vUsers,vBans,vWords,vSend,vChat,vRec,vFmt,vKoboAdmin,vDatabase][n]();try{window.scrollTo(0,0)}catch(e){}}
 
 /* ---------- users ---------- */
  function loadUsers(cb){S("Loading users...");mg(["/users","/presence"],function(r){var d=r[0],presence=r[1]||{},now=Date.now();users=[];if(d){for(var k in d){if(d.hasOwnProperty(k)&&d[k]&&d[k].email){var u=d[k],pk=clean(String(u.email).toLowerCase()),p=presence[pk]||{},seen=Number(p.lastSeen)||Number(u.lastLogin)||Number(u.createdAt)||0,threshold=(Number(p.refreshMs)||5000)*2;users.push({k:k,email:u.email,name:u.username||"",dev:u.deviceID||"",ip:u.ip||"",last:seen,online:!!(p.lastSeen&&now-Number(p.lastSeen)<=threshold),pr:u.passHash?1:0})}}}
@@ -345,6 +347,31 @@ function kaShowHash(){
  });
 }
 
+/* ---------- chat database selector ---------- */
+function chatDbMode(){
+ var m="supabase";
+ try{m=localStorage.getItem("leafsong_chat_db_mode")||"supabase"}catch(e){}
+ return m==="firebase"||m==="both"?m:"supabase";
+}
+function vDatabase(){
+ var m=chatDbMode();
+ var opts=[{id:"supabase",label:"Supabase only",desc:"The chat reads and writes only to Supabase."},
+           {id:"firebase",label:"Firebase only",desc:"The chat reads and writes only to Firebase Realtime Database."},
+           {id:"both",label:"Both",desc:"The chat reads from both databases and mirrors every write to both."}];
+ var h='<h2>Chat database connection</h2><div class="s" style="margin-bottom:10px">Choose which database the <b>/kc chat</b> uses. The /panel admin tools always stay connected to Supabase.</div>';
+ for(var i=0;i<opts.length;i++){
+  h+='<div class="r"><button class="b'+(m===opts[i].id?' on':'')+'" data-a="dbmode" data-mode="'+opts[i].id+'">'+(m===opts[i].id?'✓ ':'')+opts[i].label+'</button><div class="s">'+opts[i].desc+'</div></div>';
+ }
+ h+='<div class="hb" style="margin-top:12px">Current chat setting: <b>'+({supabase:"Supabase only",firebase:"Firebase only",both:"Both databases"}[m])+'</b><br>After changing this setting, reload the /kc chat page for it to take effect. This preference is saved in this browser.</div>';
+ M(h);
+}
+function setChatDbMode(mode){
+ if(mode!=="supabase"&&mode!=="firebase"&&mode!=="both")return;
+ try{localStorage.setItem("leafsong_chat_db_mode",mode);S("Chat database set to "+mode+". Reload /kc to apply.");}
+ catch(e){S("Could not save the setting in this browser");}
+ vDatabase();
+}
+
 /* ---------- clicks ---------- */
 function A(el,k){return el.getAttribute("data-"+k)}
 if($("pw")){
@@ -366,6 +393,7 @@ while(el&&el!==document&&!(el.getAttribute&&el.getAttribute("data-a")))el=el.par
 if(!el||el===document)return;a=A(el,"a");k=A(el,"k");i=parseInt(A(el,"i"),10);
 switch(a){
 case"login":loginAdmin();break;
+    case"dbmode":setChatDbMode(A(el,"mode"));break;
     case"kaaccount":kaOrigin="panel";kaAccount=kaFindAccount(k);if(kaAccount)kaShowAccount();break;
     case"kabacksearch":vKoboAdmin();break;
     case"kaaccountback":kaBackAccount();break;
