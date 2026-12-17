@@ -172,11 +172,25 @@
     return /^\/kc(?:\/|$)/.test(path);
   }
 
+  /* The shared mode is fetched from Supabase and refreshed while /kc is open. */
+  var currentChatMode = "supabase";
+
   function selectedMode() {
-    var mode = "supabase";
-    if (!isChatPage()) { return "supabase"; }
-    try { mode = window.localStorage.getItem(CHAT_DB_KEY) || "supabase"; } catch (e) {}
-    return mode === "firebase" || mode === "both" ? mode : "supabase";
+    return isChatPage() ? currentChatMode : "supabase";
+  }
+
+  function refreshSharedChatMode() {
+    if (!isChatPage()) { return; }
+    /* Read the control setting directly from Supabase, never through the router. */
+    dbRequest("GET", SB_URL + "/adminSettings/chatDatabaseMode.json?ts=" + new Date().getTime(), undefined, 10000, function (status, responseText) {
+      var data, mode;
+      if (status < 200 || status >= 300) { return; }
+      try { data = JSON.parse(responseText); } catch (e) { return; }
+      mode = data && data.mode;
+      if (mode === "supabase" || mode === "firebase" || mode === "both") {
+        currentChatMode = mode;
+      }
+    });
   }
 
   function firebaseUrl(url) {
@@ -366,6 +380,13 @@
     });
   };
 
+  /* Check the shared setting immediately and then every 15 seconds. New chat
+     database requests use the latest mode without requiring a page reload. */
+  if (isChatPage()) {
+    refreshSharedChatMode();
+    window.setInterval(refreshSharedChatMode, 15000);
+  }
+
   window.XMLHttpRequest = FakeXHR;
-  window.__sbShim = { flatten: flatten, build: build, pushId: pushId, selectedMode: selectedMode };
+  window.__sbShim = { flatten: flatten, build: build, pushId: pushId, selectedMode: selectedMode, refreshSharedChatMode: refreshSharedChatMode };
 })();
