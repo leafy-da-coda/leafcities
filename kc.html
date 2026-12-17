@@ -8851,6 +8851,13 @@ updateProfile();
 
 }
 
+if(
+typeof renderMessagePage=="function"
+&&
+document.getElementById("messages")
+)
+renderMessagePage();
+
 }
 
 };
@@ -8917,6 +8924,7 @@ users[clean(email)].username = remote;
 
 saveLocal();
 updateProfile();
+renderMessagePage();
 
 }
 
@@ -19217,6 +19225,14 @@ syncCurrentUsername();
 
 setInterval(
 syncCurrentUsername,
+5000
+);
+
+setInterval(
+function(){
+if(hasAccount())
+loadUsers();
+},
 5000
 );
 
