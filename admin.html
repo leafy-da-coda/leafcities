@@ -64,7 +64,8 @@ function vUsers(){M('<input id="q" class="i" placeholder="Search name or email (
 $("q").onkeyup=function(){if(q!==this.value){q=this.value;pg=0;clearTimeout(qt);if(q.length<2){$("ul").innerHTML='<div class="s">Enter at least 2 characters to search users.</div>';$("sc").innerHTML=nsel()+" selected (used by the Send tab)";}else qt=setTimeout(function(){if(users.length)lu();else loadUsers(lu)},250)}};
 if(q.length<2){$("ul").innerHTML='<div class="s">Enter at least 2 characters to search users.</div>';$("sc").innerHTML=nsel()+" selected (used by the Send tab)";}
 else if(users.length)lu();else loadUsers(lu)}
-function matches(){var ql=q.toLowerCase(),o=[],i,u;for(i=0;i<users.length;i++){u=users[i];if(u.name.toLowerCase().indexOf(ql)>=0||u.email.toLowerCase().indexOf(ql)>=0)o.push(u)}return o}
+function userOrder(a,b){if(a.online!=b.online)return a.online?-1:1;var x=b.last-a.last;if(x)return x;var an=a.name.toLowerCase(),bn=b.name.toLowerCase();return an<bn?-1:an>bn?1:0}
+function matches(){var ql=q.toLowerCase(),o=[],i,u;for(i=0;i<users.length;i++){u=users[i];if(u.name.toLowerCase().indexOf(ql)>=0||u.email.toLowerCase().indexOf(ql)>=0)o.push(u)}o.sort(userOrder);return o}
 function nsel(){var n=0,k;for(k in sel)if(sel.hasOwnProperty(k))n++;return n}
 function lu(){if(!$("ul"))return;if(q.length<2){$("ul").innerHTML='<div class="s">Enter at least 2 characters to search users.</div>';return}var m=matches(),pages=Math.max(1,Math.ceil(m.length/PER)),h="",i,u;if(pg>=pages)pg=pages-1;
  for(i=pg*PER;i<m.length&&i<(pg+1)*PER;i++){u=m[i];h+='<div class="r"><b>'+esc(u.name)+'</b><br><small>'+esc(u.email)+'<br>'+(u.online?'<b>ONLINE NOW</b>':'seen '+tm(u.last))+'</small><br><button class="b'+(sel[u.k]?' on':'')+'" data-a="ts" data-k="'+esc(u.k)+'">'+(sel[u.k]?'Selected':'Select')+'</button><button class="b" data-a="uo" data-k="'+esc(u.k)+'">Manage</button></div>'}
