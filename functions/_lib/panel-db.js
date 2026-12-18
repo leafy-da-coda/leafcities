@@ -167,57 +167,6 @@ async function supabaseWrite(env, method, parsed, body) {
   return null;
 }
 
-function firebaseUrl(env, parsed) {
-  if (!env.FIREBASE_DATABASE_URL) throw new Error("Firebase database URL is not configured.");
-  const base = String(env.FIREBASE_DATABASE_URL).replace(/\/+$/, "");
-  const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(parsed.query)) if (key !== "ts") query.set(key, value);
-  return `${base}/${parsed.path}.json${query.toString() ? `?${query.toString()}` : ""}`;
-}
-
-async function firebaseRequest(env, method, parsed, body) {
-  // Deliberately use the unauthenticated Firebase REST API. No service-account
-  // credential, OAuth token, or Firebase admin identity is attached. Firebase
-  // evaluates this request as unauthenticated and applies its existing rules.
-  const response = await fetch(firebaseUrl(env, parsed), {
-    method,
-    headers: method === "GET" || method === "DELETE"
-      ? { "Accept": "application/json" }
-      : { "Accept": "application/json", "Content-Type": "application/json" },
-    body: method === "GET" || method === "DELETE" ? undefined : JSON.stringify(body)
-  });
-  const text = await response.text();
-  if (!response.ok) {
-    let message;
-    if (response.status === 401 || response.status === 403) {
-      message = "Firebase denied this unauthenticated request (" + response.status + "). The panel does not use Firebase privileged authentication. Check the existing Realtime Database rules; do not make the database public to work around this.";
-    } else {
-      message = `Firebase request failed (${response.status}).`;
-    }
-    const error = new Error(message);
-    error.status = response.status;
-    // Keep provider response details server-side only; they may contain data
-    // or implementation details that should not be returned to the browser.
-    error.details = text.slice(0, 500);
-    throw error;
-  }
-  if (!text) return null;
-  try { return JSON.parse(text); } catch { return text; }
-}
-
-function mergeTrees(preferred, fallback) {
-  if (preferred === null || preferred === undefined) return fallback;
-  if (fallback === null || fallback === undefined) return preferred;
-  if (typeof preferred !== "object" || typeof fallback !== "object") return preferred;
-  if (Array.isArray(preferred) !== Array.isArray(fallback)) return preferred;
-  const out = Array.isArray(fallback) ? fallback.slice() : { ...fallback };
-  for (const key of Object.keys(preferred)) {
-    const a = preferred[key], b = hasOwn(fallback, key) ? fallback[key] : undefined;
-    out[key] = a && b && typeof a === "object" && typeof b === "object" ? mergeTrees(a, b) : a;
-  }
-  return out;
-}
-
 function makePushId() {
   const now = Date.now();
   let value = now;
@@ -229,57 +178,42 @@ function makePushId() {
 }
 
 
-function dualWriteFailure(results) {
-  const labels = ["Supabase", "Firebase"];
-  const failures = results.map((result, index) => {
-    if (result.status === "fulfilled") return null;
-    const reason = result.reason;
-    const message = reason && typeof reason.message === "string"
-      ? reason.message.slice(0, 180)
-      : "Unknown backend error";
-    return `${labels[index]}: ${message}`;
-  }).filter(Boolean);
-  const error = new Error(
-    "The change could not be confirmed in both databases. " +
-    failures.join(" | ") +
-    ". One database may already have saved the change; check both before retrying."
-  );
-  error.status = 503;
-  return error;
-}
-
+// Supabase-only panel adapter. This module intentionally contains no Firebase
+// URL, fetch call, credential, or dual-write fallback. Every admin DB operation
+// goes to the Supabase RPC functions using a server-side secret key.
 export async function handlePanelDatabaseRequest(env, method, rawPath, body) {
   method = String(method || "GET").toUpperCase();
-  if (!["GET", "PUT", "PATCH", "POST", "DELETE"].includes(method)) throw Object.assign(new Error("Unsupported method."), { status: 405 });
+  if (!["GET", "PUT", "PATCH", "POST", "DELETE"].includes(method)) {
+    throw Object.assign(new Error("Unsupported method."), { status: 405 });
+  }
   const parsed = parsePath(rawPath);
 
+  // This build must not let the panel switch chat routing back to Firebase.
+  // The only supported write to the shared database selector is mode=supabase.
+  if (method !== "GET") {
+    if (parsed.path === "adminSettings") {
+      throw Object.assign(new Error("Writing the adminSettings root is disabled in this Supabase-only build."), { status: 403 });
+    }
+    if (parsed.path === "adminSettings/chatDatabaseMode") {
+      if (method !== "PUT" || !body || body.mode !== "supabase") {
+        throw Object.assign(new Error("Only the Supabase-only chat mode is permitted."), { status: 403 });
+      }
+    }
+    if (parsed.path.startsWith("adminSettings/chatDatabaseMode/")) {
+      throw Object.assign(new Error("Editing individual chat database mode fields is disabled."), { status: 403 });
+    }
+  }
+
   if (method === "GET") {
-    const results = await Promise.allSettled([
-      supabaseRead(env, parsed),
-      firebaseRequest(env, "GET", parsed)
-    ]);
-    const supa = results[0], fire = results[1];
-    if (supa.status !== "fulfilled" && fire.status !== "fulfilled") throw new Error("Both databases rejected the read. Verify server secrets, Firebase rules, and the Supabase RPC functions.");
-    if (supa.status === "fulfilled" && fire.status === "fulfilled") return mergeTrees(supa.value, fire.value);
-    return supa.status === "fulfilled" ? supa.value : fire.value;
+    return await supabaseRead(env, parsed);
   }
 
   if (method === "POST") {
     const id = makePushId();
     parsed.path = joinPath(parsed.path, id);
-    method = "PUT";
-    const results = await Promise.allSettled([
-      supabaseWrite(env, "PUT", parsed, body),
-      firebaseRequest(env, "PUT", parsed, body)
-    ]);
-    if (results.some(result => result.status !== "fulfilled")) throw dualWriteFailure(results);
+    await supabaseWrite(env, "PUT", parsed, body);
     return { name: id };
   }
 
-  const results = await Promise.allSettled([
-    supabaseWrite(env, method, parsed, body),
-    firebaseRequest(env, method, parsed, body)
-  ]);
-  if (results.some(result => result.status !== "fulfilled")) throw dualWriteFailure(results);
-  return method === "DELETE" ? null : body;
+  return await supabaseWrite(env, method, parsed, body);
 }

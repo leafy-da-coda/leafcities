@@ -1,6 +1,6 @@
-Upload the CONTENTS of this folder into the ROOT of your GitHub repository. Keep the folder named `functions` exactly as it is. Do not upload this enclosing folder as a nested folder.
+Upload the CONTENTS of this folder into the ROOT of your GitHub repository. Do not upload the enclosing folder as a nested folder.
 
-Your repository root should contain:
+Keep this structure:
 - panel.html
 - _headers
 - schema.sql
@@ -13,6 +13,4 @@ Your repository root should contain:
 - functions/_lib/panel-auth.js
 - functions/_lib/panel-db.js
 
-This version does NOT use Firebase service-account credentials, OAuth tokens, or privileged Firebase authentication. Configure only FIREBASE_DATABASE_URL for the Firebase endpoint. The Firebase REST calls are unauthenticated and obey your existing Realtime Database rules. Do not loosen those rules to public read/write to make the panel work.
-
-Follow README.txt to configure the D1 binding and required Cloudflare secrets before deploying.
+This version is SUPABASE ONLY. It contains no Firebase endpoint and makes no Firebase requests. Configure PANEL_DB, PANEL_PASSWORD, SUPABASE_URL, and SUPABASE_SECRET_KEY (or the legacy SUPABASE_SERVICE_ROLE_KEY) in Cloudflare Pages. Do not configure or expose Firebase credentials for this package. See README.txt.
