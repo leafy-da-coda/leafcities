@@ -1,3 +1,4 @@
+// test pls work
 // Cloudflare Pages Function: /api/kc/auth
 // Transitional login bridge for the legacy Kobo Chat account records.
 // Required Cloudflare Pages environment variables:
