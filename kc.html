@@ -1631,6 +1631,19 @@ body.kcHol .rt .av { margin-top: 10px; }
 #kcDecoTL { left: 0; top: 0; } #kcDecoTR { right: 0; top: 0; }
 #kcLights { position: fixed; left: 0; right: 0; top: 56px; height: 16px; z-index: 99; pointer-events: none; background-repeat: repeat-x; }
 </style>
+
+<style id="kc-hide-account-identity-fields">
+/* Keep identity fields in the DOM for existing account logic, but do not
+   display them in Account & Settings. Sign-in identity remains unchanged. */
+#profileName,
+#profileEmail,
+#accountPanel > #email,
+#accountPanel > #username,
+#accountPanel > #usernameCheckStatus,
+#accountPanel > button[onclick="saveUser()"] {
+  display: none !important;
+}
+</style>
 </head>
 
 <body style="--font-scale: 1;" class="">
