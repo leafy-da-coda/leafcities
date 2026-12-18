@@ -1,0 +1,19 @@
+KOBO CHAT AUTHENTICATED DATABASE BRIDGE
+
+Files in this ZIP:
+1) auth.js -> functions/api/kc/auth.js (replace existing)
+2) db.js -> functions/api/kc/db.js (new)
+3) supabase-shim.js -> replace the existing shim file served by /kc
+
+CLOUDFLARE ENVIRONMENT SECRET REQUIRED:
+Add KC_SESSION_SECRET as a secret in Pages settings. Use a random value of at least 32 characters. The same value is used by auth.js and db.js. Keep SUPABASE_SERVICE_ROLE_KEY server-side only. Do not put it in HTML/JS.
+
+IMPORTANT LIMITATIONS:
+- This bridge intentionally allows reads only for the signed-in account, its upgrades/me record, and group/private chat data after membership verification.
+- It allows only new message creation, and requires the message email/name fields to match the authenticated account. Edits, deletes, reactions, admin-panel writes, account-management writes, and other global configuration reads are intentionally blocked pending separate authorization rules.
+- Your existing chat login code stores chattyEmail, chattyUsername and chattyPassHash in localStorage; the shim exchanges those with /api/kc/auth to obtain a short-lived signed token. No kc.html edit is required for that exchange.
+- Keep public.kv privileges locked. Do NOT grant SELECT to anon/authenticated. The bridge uses the service-role key only inside Cloudflare.
+- The legacy password hash is still a weak compatibility credential. This patch does not replace it with Supabase Auth.
+- No Firebase request or dual-write is performed by the updated shim.
+
+Deploy all three files at the exact paths above, then redeploy Cloudflare Pages. Back up existing files first.

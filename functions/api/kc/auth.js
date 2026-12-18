@@ -123,6 +123,40 @@ async function writeAccount(env, key, record) {
   });
 }
 
+
+function b64url(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function issueSession(env, email, username) {
+  const secret = String(env.KC_SESSION_SECRET || "");
+  if (secret.length < 32) throw new Error("Missing KC_SESSION_SECRET (minimum 32 characters)");
+  const payload = { sub: email, username: username || email.split("@")[0], exp: Math.floor(Date.now()/1000) + 900 };
+  const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded)));
+  return encoded + "." + b64url(signature);
+}
+
+
+function b64url(bytes) {
+  let binary = "";
+  for (const b of bytes) binary += String.fromCharCode(b);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+async function issueSession(env, email, username) {
+  const secret = String(env.KC_SESSION_SECRET || "");
+  if (secret.length < 32) throw new Error("Missing KC_SESSION_SECRET (minimum 32 characters)");
+  const payload = { sub: email, username: username || email.split("@")[0], exp: Math.floor(Date.now()/1000) + 900 };
+  const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded)));
+  return encoded + "." + b64url(signature);
+}
+
 function validOrigin(request) {
   const origin = request.headers.get("Origin");
   // Browsers normally send Origin for this same-origin POST. Requests without
@@ -166,13 +200,22 @@ export async function onRequestPost({ request, env }) {
   if (username.length > 80 || deviceID.length > 200 || network.length > 200) {
     return reply(400, { ok: false, error: "Invalid request" });
   }
-  if (action !== "login" && action !== "auto") {
+  if (action !== "login" && action !== "auto" && action !== "session") {
     return reply(400, { ok: false, error: "Unknown action" });
   }
 
   const key = clean(email);
   try {
     let account = await readAccount(env, key);
+
+    if (action === "session") {
+      const suppliedHash = String(body.passHash || "");
+      if (!account || !account.passHash || !constantTimeEqual(account.passHash, suppliedHash)) {
+        return reply(401, { ok: false, error: "Sign-in expired" });
+      }
+      const sessionToken = await issueSession(env, email, account.username || username);
+      return reply(200, { ok: true, email, username: account.username || username || email.split("@")[0], sessionToken });
+    }
 
     if (action === "login") {
       const password = String(body.password || "");
@@ -218,12 +261,15 @@ export async function onRequestPost({ request, env }) {
     account.lastLogin = Date.now();
 
     await writeAccount(env, key, account);
+    const finalUsername = account.username || username || email.split("@")[0];
+    const sessionToken = await issueSession(env, email, finalUsername);
 
     return reply(200, {
       ok: true,
       email,
-      username: account.username || username || email.split("@")[0],
-      passHash: account.passHash
+      username: finalUsername,
+      passHash: account.passHash,
+      sessionToken
     });
   } catch (error) {
     console.error("Kobo Chat auth failure:", error);

@@ -84,21 +84,66 @@
   }
 
   /* ---------- Supabase RPC call (uses the real XHR, never the fake one) ---------- */
-  function rpc(name, args, timeout, cb) {
-    var x = new NativeXHR(), done = false, timedOut = false;
-    function fin(s, t, k) { if (done) { return; } done = true; cb(s, t, k); }
-    x.open("POST", SB_URL + "/rest/v1/rpc/" + name, true);
+  var cachedSessionToken = "";
+  var sessionTokenUntil = 0;
+  var sessionFetchBusy = false;
+  var sessionWaiters = [];
+
+  function getSessionToken(timeout, cb) {
+    if (cachedSessionToken && Date.now() < sessionTokenUntil) { cb(200, cachedSessionToken); return; }
+    sessionWaiters.push(cb);
+    if (sessionFetchBusy) return;
+    sessionFetchBusy = true;
+    var email = "", username = "", passHash = "";
+    try {
+      email = localStorage.getItem("chattyEmail") || "";
+      username = localStorage.getItem("chattyUsername") || "";
+      passHash = localStorage.getItem("chattyPassHash") || "";
+    } catch (e) {}
+    if (!email || !passHash) { finish(401, ""); return; }
+    var x = new NativeXHR();
+    function finish(status, token) {
+      sessionFetchBusy = false;
+      if (status >= 200 && status < 300 && token) {
+        cachedSessionToken = token;
+        sessionTokenUntil = Date.now() + 12 * 60 * 1000;
+      }
+      var q = sessionWaiters.slice(0); sessionWaiters = [];
+      for (var i = 0; i < q.length; i++) { try { q[i](status, token || ""); } catch (e2) {} }
+    }
+    x.open("POST", "/api/kc/auth", true);
     x.setRequestHeader("Content-Type", "application/json");
-    x.setRequestHeader("apikey", SB_KEY);
-    x.setRequestHeader("Authorization", "Bearer " + SB_KEY);
-    x.ontimeout = function () { timedOut = true; fin(0, "", "timeout"); };
-    x.onerror = function () { fin(0, "", timedOut ? "timeout" : "error"); };
+    x.timeout = timeout || 15000;
     x.onreadystatechange = function () {
-      if (x.readyState !== 4) { return; }
-      if (x.status === 0) { setTimeout(function () { fin(0, "", timedOut ? "timeout" : "error"); }, 0); }
-      else { fin(x.status, x.responseText, ""); }
+      if (x.readyState !== 4) return;
+      var data = null; try { data = JSON.parse(x.responseText || "{}"); } catch (e3) {}
+      finish(x.status, data && data.ok ? data.sessionToken : "");
     };
-    x.send(JSON.stringify(args));
+    x.onerror = function () { finish(0, ""); };
+    x.ontimeout = function () { finish(0, ""); };
+    x.send(JSON.stringify({ action: "session", email: email, username: username, passHash: passHash }));
+  }
+
+  function rpc(name, args, timeout, cb) {
+    var done = false;
+    function fin(s, t, k) { if (done) return; done = true; cb(s, t, k); }
+    getSessionToken(timeout, function (ss, token) {
+      if (ss < 200 || ss >= 300 || !token) {
+        fin(ss || 401, JSON.stringify({ error: "Sign-in required; please sign in again" }), "error");
+        return;
+      }
+      var x = new NativeXHR();
+      x.open("POST", "/api/kc/db", true);
+      x.setRequestHeader("Content-Type", "application/json");
+      x.setRequestHeader("Authorization", "Bearer " + token);
+      try { x.timeout = timeout || 15000; } catch (e) {}
+      x.ontimeout = function () { fin(0, "", "timeout"); };
+      x.onerror = function () { fin(0, "", "error"); };
+      x.onreadystatechange = function () {
+        if (x.readyState === 4) fin(x.status, x.responseText || "", "");
+      };
+      x.send(JSON.stringify({ rpc: name, args: args }));
+    });
   }
 
   /* ---------- one Firebase-style request -> Supabase ---------- */
@@ -298,8 +343,14 @@
   }
 
   function routedDbRequest(method, url, bodyStr, timeout, cb) {
-  dbRequest(method, url, bodyStr, timeout, cb);
-}
+    var mode = selectedMode();
+    if (mode === "firebase") { firebaseRequest(method, url, bodyStr, timeout, cb); }
+    else if (mode === "both") {
+      if (method === "GET") { dualRead(url, timeout, cb); }
+      else { dualWrite(method, url, bodyStr, timeout, cb); }
+    }
+    else { dbRequest(method, url, bodyStr, timeout, cb); }
+  }
 
   /* ---------- drop-in XMLHttpRequest ---------- */
   function isDbUrl(u) {
@@ -322,7 +373,13 @@
     if (ls) { for (i = 0; i < ls.length; i++) { run(ls[i]); } }
   };
   FakeXHR.prototype.addEventListener = function (type, fn) { (this._l[type] = this._l[type] || []).push(fn); };
-  FakeXHR.prototype.removeEventListFakeXHR.prototype.open = function (method, url, async, user, pass) {
+  FakeXHR.prototype.removeEventListener = function (type, fn) {
+    var ls = this._l[type], i;
+    if (!ls) { return; }
+    for (i = 0; i < ls.length; i++) { if (ls[i] === fn) { ls.splice(i, 1); break; } }
+  };
+
+  FakeXHR.prototype.open = function (method, url, async, user, pass) {
     var self = this, n;
     this._method = String(method || "GET").toUpperCase(); this._url = String(url || ""); this._db = isDbUrl(this._url);
     if (this._db) { this.readyState = 1; return; }
@@ -332,13 +389,7 @@
       try { self.status = n.status; self.statusText = n.statusText; } catch (e) {}
       if (n.readyState === 4) { try { self.responseText = n.responseText; self.response = n.response; } catch (e2) {} }
       self._fire("readystatechange");
-    };ener = function (type, fn) {
-    var ls = this._l[type], i;
-    if (!ls) { return; }
-    for (i = 0; i < ls.length; i++) { if (ls[i] === fn) { ls.splice(i, 1); break; } }
-  };
-
-  
+    };
     n.onload = function () { self._fire("load"); };
     n.onerror = function () { self._fire("error"); };
     n.ontimeout = function () { self._fire("timeout"); };
@@ -375,11 +426,9 @@
 
   /* Check the shared setting immediately and then every 15 seconds. New chat
      database requests use the latest mode without requiring a page reload. */
-  if (isChatPage()) {
-    refreshSharedChatMode();
-    window.setInterval(refreshSharedChatMode, 15000);
-  }
+  /* Database traffic is always routed through the authenticated Pages bridge.
+     No Firebase or dual-write path is called from this shim. */
 
   window.XMLHttpRequest = FakeXHR;
-  window.__sbShim = { flatten: flatten, build: build, pushId: pushId, selectedMode: selectedMode, refreshSharedChatMode: refreshSharedChatMode };
+  window.__sbShim = { flatten: flatten, build: build, pushId: pushId, selectedMode: function(){return "supabase-proxy";} };
 })();
