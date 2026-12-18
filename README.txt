@@ -31,7 +31,9 @@ CLOUDFLARE SETUP (REQUIRED BEFORE DEPLOYMENT)
 5. Add these Variables/Secrets to the Pages project (Settings > Variables and Secrets):
    - PANEL_PASSWORD (SECRET): a new, unique, long admin password. Do not reuse the old passcode.
    - SUPABASE_URL (VARIABLE): https://YOUR-PROJECT.supabase.co
-   - SUPABASE_SERVICE_ROLE_KEY (SECRET): your Supabase service_role / secret server key.
+   - SUPABASE_SECRET_KEY (SECRET): your current Supabase secret key (sb_secret_...). This is recommended.
+     OR, for an older project, SUPABASE_SERVICE_ROLE_KEY (SECRET): the legacy service_role JWT (eyJ...).
+     Do not use a publishable/anon key for either server-only variable.
    - FIREBASE_DATABASE_URL (VARIABLE): https://YOUR-PROJECT-default-rtdb.firebaseio.com (use your actual RTDB URL).
 6. Save the settings and redeploy the Pages project.
 7. Open /panel and sign in using the PANEL_PASSWORD value you set in Cloudflare.
@@ -48,9 +50,9 @@ TROUBLESHOOTING: PANEL SHOWS 503 WHEN SAVING CHANGES
 - This diagnostic build displays which backend failed and the safe error reason in the panel message.
 - In Cloudflare Pages > Settings > Variables and Secrets, confirm these exact names exist in the Production environment:
   SUPABASE_URL (the project's https://...supabase.co URL)
-  SUPABASE_SERVICE_ROLE_KEY (the server-only service_role/secret key, NOT the publishable/anon key)
+  SUPABASE_SECRET_KEY (current sb_secret_ key) OR SUPABASE_SERVICE_ROLE_KEY (legacy service_role JWT; NOT the publishable/anon key)
   FIREBASE_DATABASE_URL (the project's Realtime Database URL)
-- Confirm the Supabase project has the RPC functions rtdb_get, rtdb_query, and rtdb_write available to the service_role key.
+- Confirm the Supabase project has the RPC functions rtdb_get, rtdb_query, and rtdb_write available to the service_role role (including EXECUTE permission). The code sends current sb_secret keys only as `apikey`; it sends legacy JWT service_role keys as both `apikey` and `Authorization`.
 - Firebase requests are unauthenticated and are evaluated by your existing Realtime Database rules. If rules require `auth != null`, Firebase will return 401/403 and writes to both databases will report a partial failure. Do not make the whole database publicly readable or writable just to make the panel work.
 - After changing variables, secrets, or bindings, redeploy the Pages project.
 - Never paste secret values into chat, GitHub, panel.html, or supabase-shim.js.
@@ -65,3 +67,10 @@ FIREBASE AUTHENTICATION MODE (IMPORTANT)
 
 CLOUDFLARE CLEANUP
 - If you previously created a FIREBASE_SERVICE_ACCOUNT secret for an earlier version of this package, this version does not read it. You may delete that unused secret from the Cloudflare project settings. Keep FIREBASE_DATABASE_URL.
+
+
+SUPABASE 403 KEY-HEADER FIX
+- This version supports current `sb_secret_...` keys and legacy `service_role` JWTs.
+- Current `sb_secret_...` keys are sent in the `apikey` header only; they are not JWTs and must not be sent as `Authorization: Bearer`.
+- Legacy `service_role` JWTs (usually beginning `eyJ`) are sent in both `apikey` and `Authorization`.
+- If a correct server key still receives HTTP 403, inspect the `rtdb_write` function's EXECUTE grants for the `service_role` database role. A service key bypasses RLS, but PostgreSQL function/table grants are still relevant. Do not grant execution to `anon` or `public` just to make this panel work.

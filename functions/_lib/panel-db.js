@@ -78,21 +78,44 @@ function parsePath(input) {
 }
 
 async function supabaseRpc(env, name, args) {
-  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Supabase server credentials are not configured.");
+  // Prefer the current Supabase secret-key name. Keep the legacy variable as
+  // a backwards-compatible fallback for existing Cloudflare deployments.
+  const apiKey = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!env.SUPABASE_URL || !apiKey) {
+    throw new Error("Supabase server credentials are not configured. Set SUPABASE_SECRET_KEY (recommended) or the legacy SUPABASE_SERVICE_ROLE_KEY.");
+  }
+
   const base = String(env.SUPABASE_URL).replace(/\/+$/, "");
+  const headers = {
+    "Content-Type": "application/json",
+    // Both current secret keys (sb_secret_...) and legacy service_role keys
+    // belong in apikey. A current secret key is NOT a JWT and must not be sent
+    // as an Authorization Bearer token.
+    apikey: apiKey
+  };
+
+  // The legacy service_role key is a JWT. PostgREST also accepts it as the
+  // Authorization token. Current sb_secret keys are opaque API keys, so omit
+  // Authorization and let Supabase map the apikey to service_role.
+  if (/^eyJ[A-Za-z0-9_-]+\./.test(apiKey)) {
+    headers.Authorization = `Bearer ${apiKey}`;
+  }
+
   const response = await fetch(`${base}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      apikey: env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${env.SUPABASE_SERVICE_ROLE_KEY}`
-    },
+    headers,
     body: JSON.stringify(args)
   });
   const text = await response.text();
   if (!response.ok) {
-    const error = new Error(`Supabase RPC ${name} failed (${response.status}).`);
+    let detail = "";
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed.code === "string") detail = ` [${parsed.code}]`;
+    } catch (_) {}
+    const error = new Error(`Supabase RPC ${name} failed (${response.status})${detail}. Check that the configured key is a server secret/service_role key and that this function grants EXECUTE to service_role.`);
     error.status = response.status;
+    // Keep raw provider response and SQL details server-side only.
     error.details = text.slice(0, 500);
     throw error;
   }
