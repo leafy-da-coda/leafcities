@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html><head>
+<script src="leafsong-banner.js"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-shim.js"></script>
 <script src="emoji-catalog.js"></script>
-<script> src="leafsong-banner.js"</script>
 <meta http-equiv="content-type" content="text/html; charset=UTF-8">
 <meta charset="utf-8">
 <title>Kobo Messages</title>
@@ -2034,11 +2034,12 @@ when this gets swapped for the real gate or the real app. -->
   <div id="timeOnChat"></div>
   <button id="accountBtn" style="display:none;" onclick="toggleAccount()">Account</button>
   <div id="accountPanel" style="margin-top:10px;">
-    <input id="email" placeholder="email" onblur="this.value=this.value.trim().toLowerCase();">
-    <input id="username" placeholder="username" maxlength="25" onblur="this.value=toTitleCase(this.value);">
+    <!-- Hidden compatibility values for existing account/session code.
+         Email and username are not editable from Settings. -->
+    <input id="email" type="hidden" value="">
+    <input id="username" type="hidden" value="">
     <div id="usernameCheckStatus" style="display:none;"></div>
-    <input id="accountPasswordConfirm" type="password" placeholder="password (confirms this change)" maxlength="20">
-    <button onclick="saveUser()">Save Profile</button>
+    <input id="accountPasswordConfirm" type="hidden" value="">
     <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
     <button data-act="signout">Sign out</button>
@@ -2275,7 +2276,7 @@ var pageCursors = []; /* pageCursors[p] = oldest "time" value in page p's batch,
 var chatMessageCount = null; /* cheap shallow-fetched total message count, just for the "of Y" part of the Page X of Y label - NOT used to decide whether the Next Page button shows anymore, see noMoreOlderMessages */
 var noMoreOlderMessages = false; /* set from the actual size of the most recently fetched batch - a batch smaller than PAGE_SIZE means we've hit the real start of the chat's history. This is what Next Page's visibility is actually based on now, since it doesn't depend on a separate network request (loadMessageCount) that could silently fail and permanently hide the button even when older messages clearly exist. */
 
-var refreshIntervalMs = 5000;
+var refreshIntervalMs = 3000;
 var refreshTimer = null;
 
 var replyingToId = "";
@@ -4381,37 +4382,73 @@ return out;
 /* @@INTEGRITY_REGION_START:signin@@ */
 
 function attemptAutoLogin(){
+
 var storedEmail = storageGet("chattyEmail");
 var storedUsername = storageGet("chattyUsername");
 var storedHash = storageGet("chattyPassHash");
-if(!storedEmail || !storedUsername || !storedHash || currentLockRemaining(storedEmail,storedUsername)>0){
-showGateForManualEntry(); return;
+
+if(!storedEmail || !storedUsername || !storedHash){
+showGateForManualEntry();
+return;
 }
+
+if(currentLockRemaining(storedEmail,storedUsername)>0){
+showGateForManualEntry();
+return;
+}
+
 var xhr = new XMLHttpRequest();
-xhr.open("POST","/api/kc/auth",true);
-xhr.setRequestHeader("Content-Type","application/json");
+
 xhr.onreadystatechange = function(){
-if(xhr.readyState!==4)return;
-var result = safeParseJSON(xhr.responseText,null);
-if(xhr.status>=200 && xhr.status<300 && result && result.ok){
+
+if(xhr.readyState!=4)
+return;
+
+if(xhr.status<200 || xhr.status>=300){
+showGateForManualEntry();
+return;
+}
+
+var existing = safeParseJSON(xhr.responseText,null);
+
+if(
+existing
+&&
+toTitleCase(existing.username)==storedUsername
+&&
+existing.passHash
+&&
+existing.passHash==storedHash
+){
+
 document.getElementById("email").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("username").value = storedUsername;
 document.getElementById("gateEmail").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("gateUsername").value = storedUsername;
-finishGatedLoginSuccess(result.email || storedEmail,result.username || storedUsername,result.passHash || storedHash);
-}else{
-showGateForManualEntry();
+
+finishGatedLogin(storedEmail,storedUsername,null,false);
+
+return;
+
 }
+
+/* stored session no longer matches what's actually on
+Firebase right now (account deleted, password changed
+from another device, etc) - fall back to asking for the
+password again instead of silently letting them in */
+
+showGateForManualEntry();
+
 };
-xhr.onerror = function(){showGateForManualEntry();};
-xhr.send(JSON.stringify({
-action:"auto",
-email:storedEmail,
-username:storedUsername,
-passHash:storedHash,
-deviceID:deviceID,
-network:(myIpId||"unknown")
-}));
+
+xhr.open(
+"GET",
+DATABASE + "/users/" + clean(storedEmail) + ".json?ts=" + new Date().getTime(),
+true
+);
+
+xhr.send();
+
 }
 
 function showGateForManualEntry(){
@@ -4452,51 +4489,128 @@ return myUsername();
 }
 
 function submitAccountGate(){
+
 showGateError("");
-if(document.getElementById("gateEmail").value.trim()==""){showGateError("Enter an email.");return;}
-if(document.getElementById("gateUsername").value.trim()==""){showGateError("Enter a username.");return;}
+
+if(document.getElementById("gateEmail").value.trim()==""){
+showGateError("Enter an email.");
+return;
+}
+
+if(document.getElementById("gateUsername").value.trim()==""){
+showGateError("Enter a username.");
+return;
+}
+
 var email = gateEmailValue();
+
 var username = gateUsernameValue();
-var password = document.getElementById("gatePassword").value;
+
+var password =
+document.getElementById("gatePassword").value;
+
 if(username.length>effectiveUsernameMaxLength()){
-showGateError("Usernames can't be longer than " + effectiveUsernameMaxLength() + " characters.");return;
+showGateError(
+"Usernames can't be longer than " +
+effectiveUsernameMaxLength() +
+" characters."
+);
+return;
 }
+
 if(password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){
-showGateError("Password must be " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters.");return;
+showGateError(
+"Password must be " +
+PASSWORD_MIN_LENGTH +
+" to " +
+PASSWORD_MAX_LENGTH +
+" characters."
+);
+return;
 }
+
 var lockRemaining = currentLockRemaining(email,username);
+
 if(lockRemaining>0){
-showGateError("Too many wrong passwords. Try again in " + formatLockRemaining(lockRemaining) + ".");return;
+showGateError(
+"Too many wrong passwords. Try again in " +
+formatLockRemaining(lockRemaining) +
+"."
+);
+return;
 }
-showGateError("Signing in...");
+
+showGateError("Checking account...");
+
 var xhr = new XMLHttpRequest();
-xhr.open("POST","/api/kc/auth",true);
-xhr.setRequestHeader("Content-Type","application/json");
+
 xhr.onreadystatechange = function(){
-if(xhr.readyState!==4)return;
-var result = safeParseJSON(xhr.responseText,null);
-if(xhr.status>=200 && xhr.status<300 && result && result.ok){
-clearLoginLockState(email,username);
-document.getElementById("gatePassword").value = "";
-finishGatedLoginSuccess(result.email || email,result.username || username,result.passHash);
+
+if(xhr.readyState!=4)
+return;
+
+if(xhr.status<200 || xhr.status>=300){
+showGateError("Couldn't reach the server - check your connection and try again.");
 return;
 }
-if(xhr.status===401){
+
+var existing = safeParseJSON(xhr.responseText,null);
+
+if(!existing){
+createNewGatedAccount(email,username,password);
+return;
+}
+
+if(toTitleCase(existing.username)!=username){
 registerLoginFailure(email,username);
-showGateError((result && result.error) || "Wrong password.");
+showGateError("That email is already registered under a different username.");
 return;
 }
-showGateError((result && result.error) || "Couldn't reach the server - check your connection and try again.");
+
+if(!existing.passHash){
+
+/* account existed from before passwords were added to
+this app - nothing was ever protecting it, so claim it
+by setting this as its password from now on, no lock
+risked for this one-time transition */
+
+finishGatedLogin(email,username,password,true);
+return;
+
+}
+
+if(existing.passHash!=hashPassword(password,email)){
+
+registerLoginFailure(email,username);
+
+var remaining = currentLockRemaining(email,username);
+
+if(remaining>0){
+showGateError(
+"Wrong password. Locked for " +
+formatLockRemaining(remaining) +
+"."
+);
+}else{
+showGateError("Wrong password.");
+}
+
+return;
+
+}
+
+finishGatedLogin(email,username,password,false);
+
 };
-xhr.onerror = function(){showGateError("Couldn't reach the server - check your connection and try again.");};
-xhr.send(JSON.stringify({
-action:"login",
-email:email,
-username:username,
-password:password,
-deviceID:deviceID,
-network:(myIpId||"unknown")
-}));
+
+xhr.open(
+"GET",
+DATABASE + "/users/" + clean(email) + ".json?ts=" + new Date().getTime(),
+true
+);
+
+xhr.send();
+
 }
 
 function createNewGatedAccount(email,username,password){
@@ -4889,6 +5003,19 @@ checkXhr.send();
 
 function saveUser(){
 
+/* A signed-in account's email is its session identity. It can
+   only be changed by signing out and signing in again. Keep
+   this check here as well as readonly on the input, so removing
+   the readonly attribute in the page cannot bypass the rule. */
+var lockedSessionEmail = String(storageGet("chattyEmail") || "").trim().toLowerCase();
+var requestedEmail = String(document.getElementById("email").value || "").replace(/ /g,"").trim().toLowerCase();
+var requestedFullEmail = requestedEmail + "@chat.com";
+if(lockedSessionEmail && requestedFullEmail !== lockedSessionEmail){
+  document.getElementById("email").value = stripStoredEmailSuffix(lockedSessionEmail);
+  alert("You can't change your email while signed in. Sign out, then sign in with the other email.");
+  return;
+}
+
 if(
 document.getElementById(
 "email"
@@ -5173,8 +5300,13 @@ xhr.send();
 
 function continueSaveUserAfterModeration(username){
 
-var newEmail =
-myEmail();
+var lockedSessionEmail = String(storageGet("chattyEmail") || "").trim().toLowerCase();
+var newEmail = myEmail();
+if(lockedSessionEmail && String(newEmail).trim().toLowerCase() !== lockedSessionEmail){
+  document.getElementById("email").value = stripStoredEmailSuffix(lockedSessionEmail);
+  alert("You can't change your email while signed in. Sign out, then sign in with the other email.");
+  return;
+}
 
 var previousEmail =
 storageGet("chattyEmail");
@@ -19191,7 +19323,7 @@ startRefreshLoop();
   var BOTS = { 'hackergpt@bot.chat': 1, 'arcade@bot.chat': 1, 'ai@bot.chat': 1 };
 
   /* ---- user settings for speed/layout (saved in this browser) ---- */
-  var CFG_DEF = { layout: 2, perLoad: 10, listRows: 0, leftW: 1, showTimes: true, compact: true, enterSends: false, perf: true, newMsgAlerts: true, statusText: true, autoOlder: true };
+  var CFG_DEF = { layout: 2, perLoad: 20, listRows: 0, leftW: 1, showTimes: true, compact: false, enterSends: false, perf: false, newMsgAlerts: true, statusText: true, autoOlder: true };
   var CFG_OPTS = { layout: [0, 1, 2], perLoad: [10, 20, 30, 50], listRows: [0, 4, 6, 8, 10, 12], leftW: [0, 1, 2] };
   var cfg = {};
   (function () {
@@ -20373,7 +20505,7 @@ startRefreshLoop();
   $('searchChats').onkeyup = onSearchInput; $('searchChats').oninput = onSearchInput;
   $('fq').onkeyup = $('fq').oninput = function () { if (frq !== this.value) { frq = this.value; renderFriends(); } };
   var rzT = null;
-  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 1000); }
+  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 250); }
   window.onresize = onResize;
   window.onorientationchange = function () { setTimeout(onResize, 300); };
   PAGE_SIZE = cfg.perLoad;
@@ -20387,7 +20519,7 @@ startRefreshLoop();
     if (cfg.enterSends && ev.keyCode === 13 && !ev.shiftKey) { if (ev.preventDefault) { ev.preventDefault(); } sendMessage(); return false; }
   };
   try { setMsgFont(storageGet('chattyFontSizePx') || 19); } catch (e) {}
-  setInterval(function () { if (page === 0) { layout(); } }, 5000);
+  setInterval(function () { if (page === 0) { layout(); } }, 1500);
   /* overlays are part of the page now, so bring the page to the top when one opens */
   var ovPrev = {};
   setInterval(function () {
