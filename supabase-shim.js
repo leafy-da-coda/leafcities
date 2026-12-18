@@ -323,13 +323,7 @@
     if (ls) { for (i = 0; i < ls.length; i++) { run(ls[i]); } }
   };
   FakeXHR.prototype.addEventListener = function (type, fn) { (this._l[type] = this._l[type] || []).push(fn); };
-  FakeXHR.prototype.removeEventListener = function (type, fn) {
-    var ls = this._l[type], i;
-    if (!ls) { return; }
-    for (i = 0; i < ls.length; i++) { if (ls[i] === fn) { ls.splice(i, 1); break; } }
-  };
-
-  FakeXHR.prototype.open = function (method, url, async, user, pass) {
+  FakeXHR.prototype.removeEventListFakeXHR.prototype.open = function (method, url, async, user, pass) {
     var self = this, n;
     this._method = String(method || "GET").toUpperCase(); this._url = String(url || ""); this._db = isDbUrl(this._url);
     if (this._db) { this.readyState = 1; return; }
@@ -339,7 +333,13 @@
       try { self.status = n.status; self.statusText = n.statusText; } catch (e) {}
       if (n.readyState === 4) { try { self.responseText = n.responseText; self.response = n.response; } catch (e2) {} }
       self._fire("readystatechange");
-    };
+    };ener = function (type, fn) {
+    var ls = this._l[type], i;
+    if (!ls) { return; }
+    for (i = 0; i < ls.length; i++) { if (ls[i] === fn) { ls.splice(i, 1); break; } }
+  };
+
+  
     n.onload = function () { self._fire("load"); };
     n.onerror = function () { self._fire("error"); };
     n.ontimeout = function () { self._fire("timeout"); };
