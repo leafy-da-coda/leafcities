@@ -1,121 +1,232 @@
-function json(data, status = 200) {
+// Cloudflare Pages Function: /api/kc/auth
+// Transitional login bridge for the legacy Kobo Chat account records.
+// Required Cloudflare Pages environment variables:
+//   SUPABASE_URL
+//   SUPABASE_SERVICE_ROLE_KEY
+//
+// IMPORTANT: This is not a replacement for Supabase Auth. Legacy password
+// hashes are retained for compatibility and should be migrated to Supabase
+// Auth before this endpoint is treated as a long-term authentication system.
+
+const JSON_HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store, no-cache, must-revalidate",
+  "pragma": "no-cache",
+  "x-content-type-options": "nosniff"
+};
+
+function reply(status, data) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" }
+    headers: JSON_HEADERS
   });
 }
-function clean(s) { return String(s || "").replace(/[.#$\[\]]/g, "_"); }
-function titleCase(s) { return String(s || "").replace(/\b\w/g, c => c.toUpperCase()); }
-function legacyHash(password, email) {
-  function fnv1a(s, seed) {
-    let h = seed >>> 0;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = (h + (h << 1) + (h << 4) + (h << 7) + (h << 8) + (h << 24)) >>> 0;
-    }
-    return h >>> 0;
-  }
-  const str = "pw_" + clean(String(email).toLowerCase()) + "_" + String(password);
-  return "ip_" + fnv1a(str, 0x811c9dc5).toString(16) + fnv1a(str + "_salt2", 0x01000193).toString(16);
+
+function clean(value) {
+  return String(value || "").replace(/[.#$\[\]]/g, "_");
 }
+
+function hashToIpId(str) {
+  function fnv1a(s, seed) {
+    let hash = seed >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      hash ^= s.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return hash >>> 0;
+  }
+
+  const h1 = fnv1a(str, 0x811c9dc5);
+  const h2 = fnv1a(str + "_salt2", 0x01000193);
+  return "ip_" + h1.toString(16) + h2.toString(16);
+}
+
+function passwordHash(password, email) {
+  return hashToIpId(
+    "pw_" + clean(String(email).toLowerCase()) + "_" + String(password)
+  );
+}
+
 function constantTimeEqual(a, b) {
-  a = String(a || ""); b = String(b || "");
+  a = String(a || "");
+  b = String(b || "");
   let diff = a.length ^ b.length;
-  const n = Math.max(a.length, b.length);
-  for (let i = 0; i < n; i++) diff |= (a.charCodeAt(i % (a.length || 1)) || 0) ^ (b.charCodeAt(i % (b.length || 1)) || 0);
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
   return diff === 0;
 }
-async function rpc(env, name, args) {
-  const base = String(env.SUPABASE_URL || "").replace(/\/$/, "");
+
+async function supabaseRpc(env, name, args) {
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!base || !key) throw new Error("Server is missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.");
-  const res = await fetch(base + "/rest/v1/rpc/" + name, {
+  if (!base || !key) throw new Error("Missing Supabase server configuration");
+
+  const response = await fetch(base + "/rest/v1/rpc/" + name, {
     method: "POST",
-    headers: { "content-type": "application/json", "apikey": key, "authorization": "Bearer " + key },
+    headers: {
+      "apikey": key,
+      "authorization": "Bearer " + key,
+      "content-type": "application/json",
+      "accept": "application/json"
+    },
     body: JSON.stringify(args)
   });
-  const txt = await res.text();
-  if (!res.ok) throw new Error("Supabase RPC " + name + " returned " + res.status + ": " + txt.slice(0, 240));
-  try { return JSON.parse(txt); } catch { return txt; }
-}
-function treeFromRows(rows) {
-  const root = {};
-  for (const row of (Array.isArray(rows) ? rows : [])) {
-    const parts = String(row.path || "").split("/").filter(Boolean);
-    if (!parts.length) continue;
-    let node = root;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!node[parts[i]] || typeof node[parts[i]] !== "object" || Array.isArray(node[parts[i]])) node[parts[i]] = {};
-      node = node[parts[i]];
-    }
-    node[parts[parts.length - 1]] = row.value;
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error("Supabase RPC " + name + " failed (" +
+      response.status + "): " + detail.slice(0, 300));
   }
-  return root;
+  return response.json();
 }
+
 async function readAccount(env, key) {
-  const rows = await rpc(env, "rtdb_get", { p_path: "users/" + key });
-  const tree = treeFromRows(rows);
-  return tree.users && tree.users[key] ? tree.users[key] : null;
+  const rows = await supabaseRpc(env, "rtdb_get", { p_path: "users/" + key });
+  if (!Array.isArray(rows)) throw new Error("Unexpected account data response");
+
+  const record = {};
+  const prefix = "users/" + key + "/";
+  for (const row of rows) {
+    if (!row || typeof row.path !== "string") continue;
+    if (row.path === "users/" + key && row.value &&
+        typeof row.value === "object" && !Array.isArray(row.value)) {
+      Object.assign(record, row.value);
+      continue;
+    }
+    if (!row.path.startsWith(prefix)) continue;
+    const remainder = row.path.slice(prefix.length);
+    if (!remainder || remainder.includes("/")) continue;
+    record[remainder] = row.value;
+  }
+  return Object.keys(record).length ? record : null;
 }
-function flatten(path, value, out) {
-  if (value && typeof value === "object" && !Array.isArray(value)) {
-    for (const [k, v] of Object.entries(value)) flatten(path + "/" + k, v, out);
-  } else out.push({ path, value });
+
+function flattenRecord(record, prefix, output) {
+  for (const [key, value] of Object.entries(record)) {
+    const path = prefix + "/" + key;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      flattenRecord(value, path, output);
+    } else {
+      output.push({ path, value });
+    }
+  }
 }
-async function writeAccount(env, key, account) {
+
+async function writeAccount(env, key, record) {
   const rows = [];
-  flatten("users/" + key, account, rows);
-  await rpc(env, "rtdb_write", { p_deletes: ["users/" + key], p_rows: rows });
+  flattenRecord(record, "users/" + key, rows);
+  await supabaseRpc(env, "rtdb_write", {
+    p_deletes: ["users/" + key],
+    p_rows: rows
+  });
 }
+
+function validOrigin(request) {
+  const origin = request.headers.get("Origin");
+  // Browsers normally send Origin for this same-origin POST. Requests without
+  // Origin are allowed for compatibility with non-browser clients.
+  if (!origin) return true;
+  try {
+    const url = new URL(origin);
+    const host = url.hostname.toLowerCase();
+    return host === "leafcities.pages.dev" ||
+      host.endsWith(".leafcities.pages.dev");
+  } catch {
+    return false;
+  }
+}
+
+export async function onRequestGet() {
+  return reply(405, { ok: false, error: "POST required" });
+}
+
 export async function onRequestPost({ request, env }) {
-  if (request.headers.get("origin") && request.headers.get("origin") !== new URL(request.url).origin) return json({ error: "Cross-origin request blocked." }, 403);
+  if (!validOrigin(request)) {
+    return reply(403, { ok: false, error: "Forbidden origin" });
+  }
+
   let body;
-  try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
+  try {
+    body = await request.json();
+  } catch {
+    return reply(400, { ok: false, error: "Invalid request" });
+  }
+
   const action = String(body.action || "");
   const email = String(body.email || "").trim().toLowerCase();
-  const username = titleCase(String(body.username || "").trim());
-  if (!email.endsWith("@chat.com") || email.length > 180 || !/^[a-z0-9_@.-]+$/.test(email)) return json({ error: "Invalid account name." }, 400);
-  if (!username || username.length > 32) return json({ error: "Invalid username." }, 400);
+  const username = String(body.username || "").trim();
+  const deviceID = String(body.deviceID || "");
+  const network = String(body.network || "");
+
+  if (!email || email.length > 200 || !/^[^@\s]+@chat\.com$/.test(email)) {
+    return reply(400, { ok: false, error: "Invalid account" });
+  }
+  if (username.length > 80 || deviceID.length > 200 || network.length > 200) {
+    return reply(400, { ok: false, error: "Invalid request" });
+  }
+  if (action !== "login" && action !== "auto") {
+    return reply(400, { ok: false, error: "Unknown action" });
+  }
+
   const key = clean(email);
   try {
-    if (action === "auto") {
-      const account = await readAccount(env, key);
-      if (!account || titleCase(account.username) !== username || !constantTimeEqual(account.passHash, body.passHash)) return json({ error: "Saved sign-in no longer matches this account." }, 401);
-      account.deviceID = String(body.deviceID || "").slice(0, 160);
-      account.ip = String(body.network || "unknown").slice(0, 100);
-      account.network = account.ip;
-      account.online = true;
-      account.lastLogin = Date.now();
-      await writeAccount(env, key, account);
-      return json({ account: { username: account.username, passHash: account.passHash } });
+    let account = await readAccount(env, key);
+
+    if (action === "login") {
+      const password = String(body.password || "");
+      if (!password || password.length > 2000) {
+        return reply(400, { ok: false, error: "Enter your password" });
+      }
+
+      const suppliedHash = passwordHash(password, email);
+
+      if (!account) {
+        account = {
+          email,
+          username: username || email.split("@")[0],
+          passHash: suppliedHash,
+          deviceID,
+          network,
+          online: true,
+          lastLogin: Date.now()
+        };
+      } else if (account.passHash) {
+        if (!constantTimeEqual(account.passHash, suppliedHash)) {
+          return reply(401, { ok: false, error: "Incorrect password" });
+        }
+      } else {
+        // Legacy account without a password hash: first successful password
+        // entry claims the account. This compatibility path should be removed
+        // after accounts are migrated to a proper identity provider.
+        account.passHash = suppliedHash;
+      }
+    } else {
+      const suppliedHash = String(body.passHash || "");
+      if (!account || !account.passHash ||
+          !constantTimeEqual(account.passHash, suppliedHash)) {
+        return reply(401, { ok: false, error: "Sign-in expired" });
+      }
     }
-    if (action !== "login") return json({ error: "Unknown action." }, 400);
-    const password = String(body.password || "");
-    if (password.length < 12 || password.length > 128) return json({ error: "Password must be 12 to 128 characters." }, 400);
-    const account = await readAccount(env, key);
-    if (!account) {
-      const passHash = legacyHash(password, email);
-      const created = {
-        email, username, deviceID: String(body.deviceID || "").slice(0, 160), passHash,
-        ip: String(body.network || "unknown").slice(0, 100), network: String(body.network || "unknown").slice(0, 100),
-        online: true, createdAt: Date.now(), lastLogin: Date.now()
-      };
-      await writeAccount(env, key, created);
-      return json({ account: { username, passHash }, created: true });
-    }
-    if (titleCase(account.username) !== username) return json({ error: "That account is registered under a different username." }, 409);
-    if (account.passHash && !constantTimeEqual(account.passHash, legacyHash(password, email))) return json({ error: "Wrong password." }, 401);
-    // Older accounts without a password are claimed once, preserving the existing account.
-    account.passHash = legacyHash(password, email);
-    account.deviceID = String(body.deviceID || "").slice(0, 160);
-    account.ip = String(body.network || "unknown").slice(0, 100);
-    account.network = account.ip;
+
+    account.email = account.email || email;
+    if (username) account.username = account.username || username;
+    if (deviceID) account.deviceID = deviceID;
+    if (network) account.network = network;
     account.online = true;
     account.lastLogin = Date.now();
+
     await writeAccount(env, key, account);
-    return json({ account: { username: account.username, passHash: account.passHash }, created: false });
-  } catch (e) {
-    console.error("Kobo Chat sign-in backend error:", e);
-    return json({ error: "Sign-in server error. Check the Cloudflare Function secrets and Supabase RPC access." }, 502);
+
+    return reply(200, {
+      ok: true,
+      email,
+      username: account.username || username || email.split("@")[0],
+      passHash: account.passHash
+    });
+  } catch (error) {
+    console.error("Kobo Chat auth failure:", error);
+    return reply(502, { ok: false, error: "Authentication service unavailable" });
   }
 }
