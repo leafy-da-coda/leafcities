@@ -1,0 +1,16 @@
+Upload the CONTENTS of this folder into the ROOT of your new GitHub repository. Keep the folder named `functions` exactly as it is. Do not upload this enclosing `kc-panel-cookie-secure` folder itself as a nested folder.
+
+Your repository root should contain:
+- panel.html
+- _headers
+- schema.sql
+- README.txt
+- functions/api/panel/login.js
+- functions/api/panel/session.js
+- functions/api/panel/logout.js
+- functions/api/panel/logout-all.js
+- functions/api/panel/db.js
+- functions/_lib/panel-auth.js
+- functions/_lib/panel-db.js
+
+Follow README.txt to create the D1 binding and Cloudflare secrets BEFORE expecting /panel to work.
