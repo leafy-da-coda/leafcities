@@ -179,7 +179,7 @@ export async function onRequestPost({ request, env }) {
   const deviceID = String(body.deviceID || "");
   const network = String(body.network || "");
 
-  if (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+ if (!email || email.length > 200) {
   return reply(400, { ok: false, error: "Invalid account" });
 }
   if (username.length > 80 || deviceID.length > 200 || network.length > 200) {
