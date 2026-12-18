@@ -141,21 +141,6 @@ async function issueSession(env, email, username) {
 }
 
 
-function b64url(bytes) {
-  let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-async function issueSession(env, email, username) {
-  const secret = String(env.KC_SESSION_SECRET || "");
-  if (secret.length < 32) throw new Error("Missing KC_SESSION_SECRET (minimum 32 characters)");
-  const payload = { sub: email, username: username || email.split("@")[0], exp: Math.floor(Date.now()/1000) + 900 };
-  const encoded = b64url(new TextEncoder().encode(JSON.stringify(payload)));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(encoded)));
-  return encoded + "." + b64url(signature);
-}
 
 function validOrigin(request) {
   const origin = request.headers.get("Origin");
