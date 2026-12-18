@@ -90,8 +90,7 @@
     x.open("POST", SB_URL + "/rest/v1/rpc/" + name, true);
     x.setRequestHeader("Content-Type", "application/json");
     x.setRequestHeader("apikey", SB_KEY);
-    if (/^eyJ/.test(SB_KEY)) { x.setRequestHeader("Authorization", "Bearer " + SB_KEY); }
-    try { x.timeout = timeout || 15000; } catch (e) {}
+    x.setRequestHeader("Authorization", "Bearer " + SB_KEY);
     x.ontimeout = function () { timedOut = true; fin(0, "", "timeout"); };
     x.onerror = function () { fin(0, "", timedOut ? "timeout" : "error"); };
     x.onreadystatechange = function () {
