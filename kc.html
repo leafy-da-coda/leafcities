@@ -1812,7 +1812,7 @@ You need an account before you can see or do anything here. If your email and us
 
 <input id="gateUsername" placeholder="username (max 25 characters)" maxlength="25" onblur="this.value=toTitleCase(this.value);">
 
-<input id="gatePassword" type="password" placeholder="password (3-20 characters)" maxlength="20">
+<input id="gatePassword" type="password" placeholder="password" maxlength="128">
 
 <button onclick="submitAccountGate()">
 Get Started
@@ -1827,12 +1827,12 @@ Forgot password?
 <div id="recoveryForm" style="display:none;margin-top:10px;">
 
 <div class="small">
-Request account recovery. An admin has to approve this before the new password will work.
+Request account recovery. An admin must verify your identity using a separate trusted method before approving.
 </div>
 
 <br>
 
-<input id="recoveryNewPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20">
+<input id="recoveryNewPassword" type="password" placeholder="new password (12-128 characters)" maxlength="128">
 
 <button onclick="submitRecoveryRequest()">
 Request Recovery
@@ -1841,22 +1841,6 @@ Request Recovery
 <button onclick="checkRecoveryStatus()">
 Check Recovery Status
 </button>
-
-<div id="instantResetSection" style="display:none;margin-top:10px;">
-
-<div class="small">
-Recovery unlocked - type your real new password below and it applies immediately, no admin needed.
-</div>
-
-<br>
-
-<input id="instantResetNewPassword" type="password" placeholder="your real new password (3-20 characters)" maxlength="20">
-
-<button onclick="submitInstantReset()">
-Set New Password Now
-</button>
-
-</div>
 
 </div>
 
@@ -2037,9 +2021,9 @@ when this gets swapped for the real gate or the real app. -->
     <input id="email" placeholder="email" onblur="this.value=this.value.trim().toLowerCase();">
     <input id="username" placeholder="username" maxlength="25" onblur="this.value=toTitleCase(this.value);">
     <div id="usernameCheckStatus" style="display:none;"></div>
-    <input id="accountPasswordConfirm" type="password" placeholder="password (confirms this change)" maxlength="20">
+    <input id="accountPasswordConfirm" type="password" placeholder="password (confirms this change)" maxlength="128">
     <button onclick="saveUser()">Save Profile</button>
-    <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
+    <input id="newPassword" type="password" placeholder="new password (12-128 characters)" maxlength="128" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
     <button data-act="signout">Sign out</button>
 
@@ -2275,7 +2259,7 @@ var pageCursors = []; /* pageCursors[p] = oldest "time" value in page p's batch,
 var chatMessageCount = null; /* cheap shallow-fetched total message count, just for the "of Y" part of the Page X of Y label - NOT used to decide whether the Next Page button shows anymore, see noMoreOlderMessages */
 var noMoreOlderMessages = false; /* set from the actual size of the most recently fetched batch - a batch smaller than PAGE_SIZE means we've hit the real start of the chat's history. This is what Next Page's visibility is actually based on now, since it doesn't depend on a separate network request (loadMessageCount) that could silently fail and permanently hide the button even when older messages clearly exist. */
 
-var refreshIntervalMs = 5000;
+var refreshIntervalMs = 3000;
 var refreshTimer = null;
 
 var replyingToId = "";
@@ -4166,16 +4150,14 @@ panel.style.display =
    this succeeds.
    ===================================================== */
 
-var PASSWORD_MIN_LENGTH = 3;
-var PASSWORD_MAX_LENGTH = 20;
+var PASSWORD_MIN_LENGTH = 12;
+var PASSWORD_MAX_LENGTH = 128;
 
-/* see the big comment in submitRecoveryRequest() for what
-this does and its tradeoffs - change this to something only
-you'd think to type. */
+/* There is intentionally no client-side master recovery phrase.
+   Any value shipped to the browser is public. */
 
-var MASTER_RECOVERY_PHRASE = "hacker_admin27!";
-
-/* escalating lockout after 3 wrong passwords in a row:
+/* Browser-only convenience lockout (not a security control; localStorage can be reset).
+   Real rate limiting must run on the server. Escalating schedule after 3 wrong passwords:
    1 hour, 3 hours, 1 day, 1 week, 1 month, 1 year - then,
    once maxed out, every further wrong attempt re-locks for
    another year (i.e. "one attempt a year" forever after). */
@@ -4305,11 +4287,11 @@ return days + " day" + (days==1?"":"s");
 
 }
 
-/* Not cryptographic - this is a Kobo chat app, not a bank -
-   but it means the raw password is never written to Firebase
-   or sitting in a network request as plain text; only this
-   salted hash is. Reuses the same FNV-1a hasher already used
-   elsewhere in this file for IP hashing. */
+/* LEGACY COMPATIBILITY ONLY: this FNV-derived value is fast and
+   is NOT a secure password hash. It is retained only so existing
+   account records continue to work. Replace this client-side scheme
+   with Supabase Auth plus server-side authorization before treating
+   /kc accounts or messages as protected. */
 
 function hashPassword(password,email){
 
@@ -4517,14 +4499,8 @@ effectiveUsernameMaxLength() +
 return;
 }
 
-if(password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){
-showGateError(
-"Password must be " +
-PASSWORD_MIN_LENGTH +
-" to " +
-PASSWORD_MAX_LENGTH +
-" characters."
-);
+if(password.length<1 || password.length>PASSWORD_MAX_LENGTH){
+showGateError("Enter your password (up to " + PASSWORD_MAX_LENGTH + " characters).");
 return;
 }
 
@@ -4556,6 +4532,10 @@ return;
 var existing = safeParseJSON(xhr.responseText,null);
 
 if(!existing){
+if(password.length<PASSWORD_MIN_LENGTH){
+showGateError("New passwords must be " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters.");
+return;
+}
 createNewGatedAccount(email,username,password);
 return;
 }
@@ -4568,14 +4548,15 @@ return;
 
 if(!existing.passHash){
 
-/* account existed from before passwords were added to
-this app - nothing was ever protecting it, so claim it
-by setting this as its password from now on, no lock
-risked for this one-time transition */
+/* Legacy account claim: require a stronger password before
+   attaching password protection to an older account. */
+if(password.length<PASSWORD_MIN_LENGTH){
+showGateError("Set a new password of at least " + PASSWORD_MIN_LENGTH + " characters to secure this older account.");
+return;
+}
 
 finishGatedLogin(email,username,password,true);
 return;
-
 }
 
 if(existing.passHash!=hashPassword(password,email)){
@@ -4613,6 +4594,11 @@ xhr.send();
 }
 
 function createNewGatedAccount(email,username,password){
+
+if(!password || password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){
+showGateError("New passwords must be " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters.");
+return;
+}
 
 var passHash = hashPassword(password,email);
 
@@ -4778,32 +4764,6 @@ return;
 var newPasswordField =
 document.getElementById("recoveryNewPassword").value;
 
-/* MASTER RECOVERY PHRASE - typing this exact string into the
-"new password" field instead of an actual password skips
-admin approval entirely and reveals a second box to type your
-REAL new password into, which applies immediately.
-
-Worth knowing since this file's source is fully public
-(anyone can view it, same as any other client-side code): this
-phrase is only as secret as this file is. It's really no
-weaker than the normal admin-approval flow though, since that
-flow never actually verified identity either - an admin was
-just eyeballing an email/username and clicking approve. Both
-paths trust "knows the email+username" as the only check.
-Change MASTER_RECOVERY_PHRASE below to something only you'd
-think to type if this app grows beyond people you trust, or
-remove this block entirely to go back to admin-approval-only. */
-
-if(newPasswordField===MASTER_RECOVERY_PHRASE){
-
-document.getElementById("instantResetSection").style.display = "block";
-document.getElementById("recoveryNewPassword").value = "";
-showGateError("");
-
-return;
-
-}
-
 var email = gateEmailValue();
 
 var username = gateUsernameValue();
@@ -4918,85 +4878,6 @@ true
 );
 
 xhr.send();
-
-}
-
-function submitInstantReset(){
-
-var email = gateEmailValue();
-
-var username = gateUsernameValue();
-
-var newPassword =
-document.getElementById("instantResetNewPassword").value;
-
-if(newPassword.length<PASSWORD_MIN_LENGTH || newPassword.length>PASSWORD_MAX_LENGTH){
-showGateError(
-"New password must be " +
-PASSWORD_MIN_LENGTH +
-" to " +
-PASSWORD_MAX_LENGTH +
-" characters."
-);
-return;
-}
-
-var newHash = hashPassword(newPassword,email);
-
-var checkXhr = new XMLHttpRequest();
-
-checkXhr.onreadystatechange = function(){
-
-if(checkXhr.readyState!=4)
-return;
-
-if(checkXhr.status<200 || checkXhr.status>=300){
-showGateError("Couldn't reach the server - check your connection and try again.");
-return;
-}
-
-var existing = safeParseJSON(checkXhr.responseText,null);
-
-if(!existing){
-showGateError("No account found with that email - check the spelling, or sign up fresh instead.");
-return;
-}
-
-var applyXhr = new XMLHttpRequest();
-
-applyXhr.onreadystatechange = function(){
-
-if(applyXhr.readyState!=4)
-return;
-
-if(applyXhr.status<200 || applyXhr.status>=300){
-showGateError("Couldn't set the new password - check your connection and try again.");
-return;
-}
-
-clearLoginLockState(email,username);
-
-document.getElementById("instantResetSection").style.display = "none";
-document.getElementById("recoveryForm").style.display = "none";
-document.getElementById("instantResetNewPassword").value = "";
-
-finishGatedLoginSuccess(email,username,newHash);
-
-};
-
-applyXhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
-applyXhr.setRequestHeader("Content-Type","application/json");
-applyXhr.send(JSON.stringify({passHash:newHash}));
-
-};
-
-checkXhr.open(
-"GET",
-DATABASE + "/users/" + clean(email) + ".json?ts=" + new Date().getTime(),
-true
-);
-
-checkXhr.send();
 
 }
 
@@ -19304,13 +19185,18 @@ startRefreshLoop();
   var BOTS = { 'hackergpt@bot.chat': 1, 'arcade@bot.chat': 1, 'ai@bot.chat': 1 };
 
   /* ---- user settings for speed/layout (saved in this browser) ---- */
-  var CFG_DEF = { layout: 2, perLoad: 10, listRows: 0, leftW: 1, showTimes: true, compact: true, enterSends: false, perf: true, newMsgAlerts: true, statusText: true, autoOlder: true };
+  var CFG_DEF = { layout: 2, perLoad: 20, listRows: 0, leftW: 1, showTimes: true, compact: false, enterSends: false, perf: false, newMsgAlerts: true, statusText: true, autoOlder: true };
   var CFG_OPTS = { layout: [0, 1, 2], perLoad: [10, 20, 30, 50], listRows: [0, 4, 6, 8, 10, 12], leftW: [0, 1, 2] };
   var cfg = {};
   (function () {
     var o = null, k;
     try { o = JSON.parse(window.localStorage.getItem('km_cfg') || 'null'); } catch (e) {}
     for (k in CFG_DEF) { if (CFG_DEF.hasOwnProperty(k)) { cfg[k] = (o && o[k] !== undefined && typeof o[k] === typeof CFG_DEF[k]) ? o[k] : CFG_DEF[k]; } }
+    /* Kobo performance profile: apply it even when an older km_cfg is saved. */
+    cfg.perLoad = 10;
+    cfg.compact = true;
+    cfg.perf = true;
+    try { window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } catch (e) {}
     /* one-time switch to the two-pane layout for people who had the old default saved; they can change it back in Settings */
     try { if (window.localStorage.getItem('kc_layout_v2') !== '1') { cfg.layout = 2; window.localStorage.setItem('kc_layout_v2', '1'); window.localStorage.setItem('km_cfg', JSON.stringify(cfg)); } } catch (e) {}
   })();
@@ -19780,7 +19666,14 @@ startRefreshLoop();
       pageCursors[page] = (arr.length > 0) ? arr[0]._key : null;
       noMoreOlderMessages = (arr.length < PAGE_SIZE);
       currentPage = page;
+      if (page === 0 && !append && lastRenderedChatForPerf === chatAtRequest &&
+          sameMessageBatch(currentMessages, arr)) {
+        /* Nothing changed: avoid clearing and rebuilding every message element. */
+        loadTyping();
+        return;
+      }
       renderMessages(arr, append);
+      if (page === 0 && !append) { lastRenderedChatForPerf = chatAtRequest; }
       loadTyping();
     };
     xhr.timeout = 12000; xhr.ontimeout = handleFailure; xhr.onerror = handleFailure;
@@ -19813,6 +19706,18 @@ startRefreshLoop();
   }
   /* ---- less network + less work per refresh ---- */
   var lastLoad = { users: 0, chats: 0, presence: 0, imposter: 0, alerts: 0 }, tickN = 0, _re = window.refreshEverything;
+  var lastRenderedChatForPerf = null;
+  function sameMessageBatch(a, b) {
+    var i, x, y;
+    if (!a || a.length !== b.length) { return false; }
+    for (i = 0; i < a.length; i++) {
+      x = a[i] || {}; y = b[i] || {};
+      if (x._key !== y._key || x.time !== y.time || x.text !== y.text ||
+          x.message !== y.message || x.email !== y.email || x.name !== y.name ||
+          x.username !== y.username) { return false; }
+    }
+    return true;
+  }
   function gate(key, ms) { var t = new Date().getTime(); if (t - lastLoad[key] >= ms) { lastLoad[key] = t; return true; } return false; }
   window.refreshEverything = function () {
     var p = cfg.perf ? 2 : 1;
@@ -20486,7 +20391,7 @@ startRefreshLoop();
   $('searchChats').onkeyup = onSearchInput; $('searchChats').oninput = onSearchInput;
   $('fq').onkeyup = $('fq').oninput = function () { if (frq !== this.value) { frq = this.value; renderFriends(); } };
   var rzT = null;
-  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 1000); }
+  function onResize() { applyDevice(); layout(); clearTimeout(rzT); rzT = setTimeout(function () { if (page === 0) { renderChats(); } }, 250); }
   window.onresize = onResize;
   window.onorientationchange = function () { setTimeout(onResize, 300); };
   PAGE_SIZE = cfg.perLoad;
@@ -20500,7 +20405,7 @@ startRefreshLoop();
     if (cfg.enterSends && ev.keyCode === 13 && !ev.shiftKey) { if (ev.preventDefault) { ev.preventDefault(); } sendMessage(); return false; }
   };
   try { setMsgFont(storageGet('chattyFontSizePx') || 19); } catch (e) {}
-  setInterval(function () { if (page === 0) { layout(); } }, 5000);
+  setInterval(function () { if (page === 0) { layout(); } }, 8000);
   /* overlays are part of the page now, so bring the page to the top when one opens */
   var ovPrev = {};
   setInterval(function () {
@@ -20510,7 +20415,7 @@ startRefreshLoop();
       if (on && !ovPrev[ids[i]]) { try { window.scrollTo(0, 0); } catch (e) {} }
       ovPrev[ids[i]] = on;
     }
-  }, 250);
+  }, 1000);
   setInterval(function () { if (loggedIn()) { loadFriends(); } }, 20000);
   setInterval(function () { if (loggedIn()) { trackHour(); } }, 60000);
   show(0);

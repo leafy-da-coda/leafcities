@@ -1,0 +1,9 @@
+# Cloudflare Pages static-response security headers.
+# Place this file in the root of the Pages build output.
+/kc*
+  Cache-Control: no-store
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000
