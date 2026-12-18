@@ -1,5 +1,4 @@
 const PUSH_CHARS = "-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz";
-let firebaseTokenCache = null;
 
 function hasOwn(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
 function joinPath(a, b) { return a ? a + "/" + b : b; }
@@ -145,55 +144,6 @@ async function supabaseWrite(env, method, parsed, body) {
   return null;
 }
 
-function base64url(input) {
-  const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(String(input));
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function pemToArrayBuffer(pem) {
-  const clean = String(pem).replace(/-----BEGIN PRIVATE KEY-----/g, "").replace(/-----END PRIVATE KEY-----/g, "").replace(/\s+/g, "");
-  const binary = atob(clean);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  return bytes.buffer;
-}
-
-async function getFirebaseAccessToken(env) {
-  if (firebaseTokenCache && firebaseTokenCache.expiresAt > Date.now() + 60000) return firebaseTokenCache.token;
-  if (!env.FIREBASE_SERVICE_ACCOUNT) throw new Error("Firebase service-account secret is not configured.");
-  let account;
-  try { account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT); }
-  catch { throw new Error("FIREBASE_SERVICE_ACCOUNT must contain valid service-account JSON."); }
-  if (!account.client_email || !account.private_key) throw new Error("Firebase service account is missing client_email or private_key.");
-
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const claim = base64url(JSON.stringify({
-    iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email",
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600
-  }));
-  const unsigned = `${header}.${claim}`;
-  const key = await crypto.subtle.importKey("pkcs8", pemToArrayBuffer(account.private_key), {
-    name: "RSASSA-PKCS1-v1_5", hash: "SHA-256"
-  }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(unsigned)));
-  const assertion = `${unsigned}.${base64url(signature)}`;
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion })
-  });
-  const data = await response.json();
-  if (!response.ok || !data.access_token) throw new Error("Firebase service-account authentication failed.");
-  firebaseTokenCache = { token: data.access_token, expiresAt: Date.now() + (Number(data.expires_in) || 3600) * 1000 };
-  return data.access_token;
-}
-
 function firebaseUrl(env, parsed) {
   if (!env.FIREBASE_DATABASE_URL) throw new Error("Firebase database URL is not configured.");
   const base = String(env.FIREBASE_DATABASE_URL).replace(/\/+$/, "");
@@ -203,16 +153,28 @@ function firebaseUrl(env, parsed) {
 }
 
 async function firebaseRequest(env, method, parsed, body) {
-  const accessToken = await getFirebaseAccessToken(env);
+  // Deliberately use the unauthenticated Firebase REST API. No service-account
+  // credential, OAuth token, or Firebase admin identity is attached. Firebase
+  // evaluates this request as unauthenticated and applies its existing rules.
   const response = await fetch(firebaseUrl(env, parsed), {
     method,
-    headers: { Authorization: `Bearer ${accessToken}`, ...(method === "GET" || method === "DELETE" ? {} : { "Content-Type": "application/json" }) },
+    headers: method === "GET" || method === "DELETE"
+      ? { "Accept": "application/json" }
+      : { "Accept": "application/json", "Content-Type": "application/json" },
     body: method === "GET" || method === "DELETE" ? undefined : JSON.stringify(body)
   });
   const text = await response.text();
   if (!response.ok) {
-    const error = new Error(`Firebase request failed (${response.status}).`);
+    let message;
+    if (response.status === 401 || response.status === 403) {
+      message = "Firebase denied this unauthenticated request (" + response.status + "). The panel does not use Firebase privileged authentication. Check the existing Realtime Database rules; do not make the database public to work around this.";
+    } else {
+      message = `Firebase request failed (${response.status}).`;
+    }
+    const error = new Error(message);
     error.status = response.status;
+    // Keep provider response details server-side only; they may contain data
+    // or implementation details that should not be returned to the browser.
     error.details = text.slice(0, 500);
     throw error;
   }
@@ -243,6 +205,26 @@ function makePushId() {
   return timeChars.join("") + Array.from(random, n => PUSH_CHARS.charAt(n & 63)).join("");
 }
 
+
+function dualWriteFailure(results) {
+  const labels = ["Supabase", "Firebase"];
+  const failures = results.map((result, index) => {
+    if (result.status === "fulfilled") return null;
+    const reason = result.reason;
+    const message = reason && typeof reason.message === "string"
+      ? reason.message.slice(0, 180)
+      : "Unknown backend error";
+    return `${labels[index]}: ${message}`;
+  }).filter(Boolean);
+  const error = new Error(
+    "The change could not be confirmed in both databases. " +
+    failures.join(" | ") +
+    ". One database may already have saved the change; check both before retrying."
+  );
+  error.status = 503;
+  return error;
+}
+
 export async function handlePanelDatabaseRequest(env, method, rawPath, body) {
   method = String(method || "GET").toUpperCase();
   if (!["GET", "PUT", "PATCH", "POST", "DELETE"].includes(method)) throw Object.assign(new Error("Unsupported method."), { status: 405 });
@@ -267,7 +249,7 @@ export async function handlePanelDatabaseRequest(env, method, rawPath, body) {
       supabaseWrite(env, "PUT", parsed, body),
       firebaseRequest(env, "PUT", parsed, body)
     ]);
-    if (results.some(result => result.status !== "fulfilled")) throw Object.assign(new Error("The write did not succeed in both databases. Check both backend logs before retrying."), { status: 503 });
+    if (results.some(result => result.status !== "fulfilled")) throw dualWriteFailure(results);
     return { name: id };
   }
 
@@ -275,6 +257,6 @@ export async function handlePanelDatabaseRequest(env, method, rawPath, body) {
     supabaseWrite(env, method, parsed, body),
     firebaseRequest(env, method, parsed, body)
   ]);
-  if (results.some(result => result.status !== "fulfilled")) throw Object.assign(new Error("The write did not succeed in both databases. Check both backend logs before retrying."), { status: 503 });
+  if (results.some(result => result.status !== "fulfilled")) throw dualWriteFailure(results);
   return method === "DELETE" ? null : body;
 }
