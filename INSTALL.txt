@@ -1,12 +1,5 @@
-KC SETTINGS UPDATE
+KC SIGN-IN REPAIR
 
-Replace the existing root kc.html in your GitHub repository with this kc.html.
+Replace the root kc.html in your repository with this kc.html. Do not replace supabase-shim.js or any Cloudflare function files. Deploy the Cloudflare Pages project after replacing it.
 
-Changes:
-- Removes the visible email field from Settings.
-- Removes the visible username field from Settings.
-- Removes the obsolete Save Profile / password-confirmation controls.
-- Keeps the Change Password field and Set Password button.
-- Keeps hidden compatibility elements used by existing page scripts; they are not visible or editable in Settings.
-
-No database writes are performed by this patch. It does not change Firebase or Supabase permissions.
+This patch preserves the latest settings/UI file and changes only the signin integrity region to call /api/kc/auth for manual and automatic sign-in.

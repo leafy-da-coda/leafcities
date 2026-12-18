@@ -2034,12 +2034,11 @@ when this gets swapped for the real gate or the real app. -->
   <div id="timeOnChat"></div>
   <button id="accountBtn" style="display:none;" onclick="toggleAccount()">Account</button>
   <div id="accountPanel" style="margin-top:10px;">
-    <!-- Hidden compatibility values for existing account/session code.
-         Email and username are not editable from Settings. -->
-    <input id="email" type="hidden" value="">
-    <input id="username" type="hidden" value="">
+    <input id="email" placeholder="email" readonly aria-readonly="true" title="Email changes require signing out and signing in again" onblur="this.value=this.value.trim().toLowerCase();">
+    <input id="username" placeholder="username" maxlength="25" onblur="this.value=toTitleCase(this.value);">
     <div id="usernameCheckStatus" style="display:none;"></div>
-    <input id="accountPasswordConfirm" type="hidden" value="">
+    <input id="accountPasswordConfirm" type="password" placeholder="password (confirms this change)" maxlength="20">
+    <button onclick="saveUser()">Save Profile</button>
     <input id="newPassword" type="password" placeholder="new password (3-20 characters)" maxlength="20" style="margin-top:10px;">
     <button onclick="changeMyPassword()">Set Password</button>
     <button data-act="signout">Sign out</button>
@@ -4381,74 +4380,45 @@ return out;
 
 /* @@INTEGRITY_REGION_START:signin@@ */
 
-function attemptAutoLogin(){
+function kcAuthRequest(payload, callback){
+var xhr = new XMLHttpRequest();
+xhr.onreadystatechange = function(){
+if(xhr.readyState!=4) return;
+var data = safeParseJSON(xhr.responseText,null);
+callback(xhr.status,data);
+};
+xhr.onerror = function(){ callback(0,null); };
+xhr.ontimeout = function(){ callback(0,null); };
+xhr.open("POST","/api/kc/auth",true);
+xhr.setRequestHeader("Content-Type","application/json");
+xhr.timeout = 20000;
+xhr.send(JSON.stringify(payload));
+}
 
+function attemptAutoLogin(){
 var storedEmail = storageGet("chattyEmail");
 var storedUsername = storageGet("chattyUsername");
 var storedHash = storageGet("chattyPassHash");
-
-if(!storedEmail || !storedUsername || !storedHash){
-showGateForManualEntry();
-return;
-}
-
-if(currentLockRemaining(storedEmail,storedUsername)>0){
-showGateForManualEntry();
-return;
-}
-
-var xhr = new XMLHttpRequest();
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState!=4)
-return;
-
-if(xhr.status<200 || xhr.status>=300){
-showGateForManualEntry();
-return;
-}
-
-var existing = safeParseJSON(xhr.responseText,null);
-
-if(
-existing
-&&
-toTitleCase(existing.username)==storedUsername
-&&
-existing.passHash
-&&
-existing.passHash==storedHash
-){
-
+if(!storedEmail || !storedUsername || !storedHash){ showGateForManualEntry(); return; }
+if(currentLockRemaining(storedEmail,storedUsername)>0){ showGateForManualEntry(); return; }
+kcAuthRequest({
+action:"auto",
+email:storedEmail,
+username:storedUsername,
+passHash:storedHash,
+deviceID:deviceID,
+network:(myIpId||"unknown")
+},function(status,data){
+if(status>=200 && status<300 && data && data.ok){
 document.getElementById("email").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("username").value = storedUsername;
 document.getElementById("gateEmail").value = stripStoredEmailSuffix(storedEmail);
 document.getElementById("gateUsername").value = storedUsername;
-
-finishGatedLogin(storedEmail,storedUsername,null,false);
-
+finishGatedLoginSuccess(data.email||storedEmail,data.username||storedUsername,data.passHash||storedHash);
 return;
-
 }
-
-/* stored session no longer matches what's actually on
-Firebase right now (account deleted, password changed
-from another device, etc) - fall back to asking for the
-password again instead of silently letting them in */
-
 showGateForManualEntry();
-
-};
-
-xhr.open(
-"GET",
-DATABASE + "/users/" + clean(storedEmail) + ".json?ts=" + new Date().getTime(),
-true
-);
-
-xhr.send();
-
+});
 }
 
 function showGateForManualEntry(){
@@ -4489,210 +4459,53 @@ return myUsername();
 }
 
 function submitAccountGate(){
-
 showGateError("");
-
 if(document.getElementById("gateEmail").value.trim()==""){
-showGateError("Enter an email.");
-return;
+showGateError("Enter an email."); return;
 }
-
 if(document.getElementById("gateUsername").value.trim()==""){
-showGateError("Enter a username.");
-return;
+showGateError("Enter a username."); return;
 }
-
 var email = gateEmailValue();
-
 var username = gateUsernameValue();
-
-var password =
-document.getElementById("gatePassword").value;
-
+var password = document.getElementById("gatePassword").value;
 if(username.length>effectiveUsernameMaxLength()){
-showGateError(
-"Usernames can't be longer than " +
-effectiveUsernameMaxLength() +
-" characters."
-);
-return;
+showGateError("Usernames can't be longer than " + effectiveUsernameMaxLength() + " characters."); return;
 }
-
 if(password.length<PASSWORD_MIN_LENGTH || password.length>PASSWORD_MAX_LENGTH){
-showGateError(
-"Password must be " +
-PASSWORD_MIN_LENGTH +
-" to " +
-PASSWORD_MAX_LENGTH +
-" characters."
-);
-return;
+showGateError("Password must be " + PASSWORD_MIN_LENGTH + " to " + PASSWORD_MAX_LENGTH + " characters."); return;
 }
-
 var lockRemaining = currentLockRemaining(email,username);
-
 if(lockRemaining>0){
-showGateError(
-"Too many wrong passwords. Try again in " +
-formatLockRemaining(lockRemaining) +
-"."
-);
-return;
+showGateError("Too many wrong passwords. Try again in " + formatLockRemaining(lockRemaining) + "."); return;
 }
-
-showGateError("Checking account...");
-
-var xhr = new XMLHttpRequest();
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState!=4)
-return;
-
-if(xhr.status<200 || xhr.status>=300){
-showGateError("Couldn't reach the server - check your connection and try again.");
-return;
-}
-
-var existing = safeParseJSON(xhr.responseText,null);
-
-if(!existing){
-createNewGatedAccount(email,username,password);
-return;
-}
-
-if(toTitleCase(existing.username)!=username){
-registerLoginFailure(email,username);
-showGateError("That email is already registered under a different username.");
-return;
-}
-
-if(!existing.passHash){
-
-/* account existed from before passwords were added to
-this app - nothing was ever protecting it, so claim it
-by setting this as its password from now on, no lock
-risked for this one-time transition */
-
-finishGatedLogin(email,username,password,true);
-return;
-
-}
-
-if(existing.passHash!=hashPassword(password,email)){
-
-registerLoginFailure(email,username);
-
-var remaining = currentLockRemaining(email,username);
-
-if(remaining>0){
-showGateError(
-"Wrong password. Locked for " +
-formatLockRemaining(remaining) +
-"."
-);
-}else{
-showGateError("Wrong password.");
-}
-
-return;
-
-}
-
-finishGatedLogin(email,username,password,false);
-
-};
-
-xhr.open(
-"GET",
-DATABASE + "/users/" + clean(email) + ".json?ts=" + new Date().getTime(),
-true
-);
-
-xhr.send();
-
-}
-
-function createNewGatedAccount(email,username,password){
-
-var passHash = hashPassword(password,email);
-
-var record = {
+showGateError("Signing in...");
+kcAuthRequest({
+action:"login",
 email:email,
 username:username,
+password:password,
 deviceID:deviceID,
-passHash:passHash,
-ip:(myIpId||"unknown"),
-network:(myIpId||"unknown"),
-online:true,
-createdAt:new Date().getTime()
-};
-
-var xhr = new XMLHttpRequest();
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState!=4)
-return;
-
-if(xhr.status<200 || xhr.status>=300){
-showGateError("Couldn't create your account - check your connection and try again.");
-return;
-}
-
+network:(myIpId||"unknown")
+},function(status,data){
+if(status>=200 && status<300 && data && data.ok){
 clearLoginLockState(email,username);
-finishGatedLoginSuccess(email,username,passHash);
-
-};
-
-xhr.open("PUT",DATABASE + "/users/" + clean(email) + ".json",true);
-xhr.setRequestHeader("Content-Type","application/json");
-xhr.send(JSON.stringify(record));
-
-}
-
-function finishGatedLogin(email,username,password,claiming){
-
-var hash =
-claiming
-?
-hashPassword(password,email)
-:
-(password ? hashPassword(password,email) : storageGet("chattyPassHash"));
-
-var updates = {
-deviceID:deviceID,
-ip:(myIpId||"unknown"),
-network:(myIpId||"unknown"),
-online:true,
-lastLogin:new Date().getTime()
-};
-
-if(claiming){
-updates.passHash = hash;
-}
-
-var xhr = new XMLHttpRequest();
-
-xhr.onreadystatechange = function(){
-
-if(xhr.readyState!=4)
-return;
-
-if(xhr.status<200 || xhr.status>=300){
-showGateError("Couldn't sign you in - check your connection and try again.");
+document.getElementById("gatePassword").value = "";
+finishGatedLoginSuccess(data.email||email,data.username||username,data.passHash||"");
 return;
 }
-
-clearLoginLockState(email,username);
-finishGatedLoginSuccess(email,username,hash);
-
-};
-
-xhr.open("PATCH",DATABASE + "/users/" + clean(email) + ".json",true);
-xhr.setRequestHeader("Content-Type","application/json");
-xhr.send(JSON.stringify(updates));
-
+if(status===401 && data && /incorrect password/i.test(data.error||"")){
+registerLoginFailure(email,username);
+var remaining = currentLockRemaining(email,username);
+showGateError(remaining>0 ? "Wrong password. Locked for " + formatLockRemaining(remaining) + "." : "Wrong password.");
+return;
+}
+if(status===0){
+showGateError("Couldn't reach the sign-in service. Check your connection and try again.");
+return;
+}
+showGateError((data && data.error) ? data.error : "Sign-in failed (HTTP " + status + ").");
+});
 }
 
 /* @@INTEGRITY_REGION_END:signin@@ */
