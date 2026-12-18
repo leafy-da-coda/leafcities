@@ -298,9 +298,8 @@
   }
 
   function routedDbRequest(method, url, bodyStr, timeout, cb) {
-    /* Firebase routing disabled: all shim database traffic is Supabase-only. */
-    dbRequest(method, url, bodyStr, timeout, cb);
-  }
+  dbRequest(method, url, bodyStr, timeout, cb);
+}
 
   /* ---------- drop-in XMLHttpRequest ---------- */
   function isDbUrl(u) {
